@@ -249,7 +249,7 @@ footer.foot a{color:inherit}
 .switch[aria-checked="true"] .track{background:var(--primary)}
 .switch[aria-checked="true"] .knob{left:16px}
 .admin-bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;background:var(--flow-tint);border:1px solid var(--flow);color:var(--ink);border-radius:10px;padding:8px 14px;margin:0 0 16px;font-size:.95rem}
-.admin-bar[hidden]{display:none}
+[hidden]{display:none!important}   /* "hidden" wins over layout rules like label{display:grid} */
 .admin-line{display:block;font-size:.8rem;color:var(--muted);font-weight:400;margin-top:2px}
 .edit-link{background:none;border:1px dashed var(--flow);color:var(--ink);border-radius:8px;padding:3px 10px;cursor:pointer;font:inherit;font-size:.88rem}
 .edit-link:hover{background:var(--flow-tint)}
@@ -1390,7 +1390,7 @@ function openPostForm(pre){
     const t = PTYPES[type];
     tLabel.textContent = t.titleLabel; title.placeholder = t.titlePh; msg.placeholder = t.msgPh;
     catRow.hidden = type === "talk";
-    nameLbl.replaceChildren("Your name", type === "want" ? h("span",{class:"opt"}," (optional)") : null);
+    nameLbl.replaceChildren("Your name", ...(type === "want" ? [h("span",{class:"opt"}," (optional)")] : []));
     who.required = type !== "want";
     seg.replaceChildren(...Object.entries(PTYPES).map(([k,v]) => h("button",{type:"button",role:"radio","aria-checked":String(k===type),class:"seg-btn "+k,onclick:()=>{type=k;paint();}}, v.label)));
   };
