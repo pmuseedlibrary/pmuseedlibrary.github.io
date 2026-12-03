@@ -1,0 +1,1774 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seed Exchange Library</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8C%B1%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,700;1,500&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{
+  --paper:#EEF0E6; --surface:#FAFBF6; --ink:#1E2620; --muted:#5B675D; --line:#CDD4C4;
+  --primary:#2F5D3A; --primary-ink:#FFFFFF; --focus:#1F6FB2;
+  --vege:#3C6E3A; --herb:#6A4E8C; --flow:#B7800F;
+  --vege-tint:#DDE8D6; --herb-tint:#E6DEF0; --flow-tint:#F4E6C4;
+  --warn:#9A3B1E; --shadow:0 1px 0 rgba(30,38,32,.08), 0 6px 18px -10px rgba(30,38,32,.35);
+  --serif:"Alegreya", Georgia, "Times New Roman", serif;
+  --sans:"Alegreya Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#141915; --surface:#1C231D; --ink:#E4EADF; --muted:#A3AF9F; --line:#334034;
+    --primary:#7FB887; --primary-ink:#0E1510; --focus:#7DB8EE;
+    --vege:#8CC285; --herb:#B9A0DA; --flow:#E6B54A;
+    --vege-tint:#243325; --herb-tint:#2C2536; --flow-tint:#3A301A;
+    --warn:#F0916E; --shadow:0 1px 0 rgba(0,0,0,.4), 0 8px 20px -12px rgba(0,0,0,.8);
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#141915; --surface:#1C231D; --ink:#E4EADF; --muted:#A3AF9F; --line:#334034;
+  --primary:#7FB887; --primary-ink:#0E1510; --focus:#7DB8EE;
+  --vege:#8CC285; --herb:#B9A0DA; --flow:#E6B54A;
+  --vege-tint:#243325; --herb-tint:#2C2536; --flow-tint:#3A301A;
+  --warn:#F0916E; --shadow:0 1px 0 rgba(0,0,0,.4), 0 8px 20px -12px rgba(0,0,0,.8);
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.45}
+img{max-width:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 20px 64px}
+
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;padding-bottom:18px;border-bottom:2px solid var(--ink)}
+h1{font-family:var(--serif);font-weight:700;font-size:clamp(2rem,5vw,3.1rem);line-height:1.02;margin:0;letter-spacing:-.01em}
+.sub{margin:6px 0 0;color:var(--muted);max-width:60ch}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
+nav.tabs button{background:none;border:0;padding:8px 12px;border-radius:6px;cursor:pointer;font-weight:500;color:var(--muted)}
+nav.tabs button[aria-current="page"]{color:var(--ink);background:var(--surface);box-shadow:inset 0 -2px 0 var(--ink)}
+.pill{display:inline-block;min-width:1.4em;padding:0 .4em;margin-left:4px;border-radius:99px;background:var(--primary);color:var(--primary-ink);font-size:.8em;text-align:center}
+
+.filters{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;margin:22px 0 20px}
+.drawers{display:flex;gap:6px;flex-wrap:wrap}
+.drawer{border:1px solid var(--line);background:var(--surface);border-radius:8px 8px 3px 3px;padding:7px 14px 6px;cursor:pointer;position:relative;font-weight:500}
+.drawer small{color:var(--muted);font-weight:400;margin-left:4px}
+.drawer::after{content:"";position:absolute;left:10px;right:10px;bottom:-1px;height:3px;border-radius:2px;background:var(--c,var(--ink));opacity:.35}
+.drawer[aria-pressed="true"]{border-color:var(--c,var(--ink));background:var(--t,var(--surface))}
+.drawer[aria-pressed="true"]::after{opacity:1}
+.search{flex:1 1 220px;max-width:340px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+label.check{display:inline-flex;gap:8px;align-items:center;cursor:pointer;color:var(--muted)}
+label.check input{width:18px;height:18px;accent-color:var(--primary)}
+
+/* Seed packets */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:22px 18px}
+.packet{--c:var(--vege);--t:var(--vege-tint);position:relative;display:flex;flex-direction:column;text-align:left;border:0;padding:0;cursor:pointer;background:var(--surface);border-radius:3px 3px 10px 10px;box-shadow:var(--shadow);min-height:250px;overflow:hidden}
+.packet.herb{--c:var(--herb);--t:var(--herb-tint)}
+.packet.flow{--c:var(--flow);--t:var(--flow-tint)}
+.packet .flap{height:34px;background:var(--t);border-bottom:1px dashed var(--c);clip-path:polygon(0 0,100% 0,100% 100%,54% 100%,50% 70%,46% 100%,0 100%);display:flex;align-items:flex-start;justify-content:space-between;padding:7px 12px 0;font-size:.82rem;color:var(--c);font-weight:700}
+.packet .flap span:last-child{font-weight:500;letter-spacing:.02em}
+.packet .body{padding:14px 14px 0;flex:1}
+.packet .name{font-family:var(--serif);font-weight:700;font-size:1.45rem;line-height:1.05;margin:0}
+.packet .variety{font-family:var(--serif);font-style:italic;color:var(--muted);margin:4px 0 0;font-size:1.02rem}
+.packet .blurb{font-size:.9rem;color:var(--muted);margin:10px 0 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.packet .foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;margin-top:12px;border-top:1px solid var(--line);font-size:.9rem}
+.avail{font-weight:700;color:var(--c)}
+.avail.out{color:var(--warn);font-weight:500}
+.packet:hover .name{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.bee{font-size:.8rem;color:var(--muted)}
+
+/* Generic */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--primary);background:var(--primary);color:var(--primary-ink);padding:9px 16px;border-radius:8px;cursor:pointer;font-weight:700}
+.btn.ghost{background:transparent;color:var(--primary)}
+.btn.quiet{background:transparent;border-color:var(--line);color:var(--ink);font-weight:500}
+.btn.danger{background:transparent;border-color:var(--warn);color:var(--warn);font-weight:500}
+.btn.small{padding:5px 10px;font-size:.9rem}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.empty{padding:40px 24px;border:1px dashed var(--line);border-radius:12px;text-align:center;color:var(--muted)}
+.empty p{max-width:46ch;margin:0 auto 14px}
+section.block{margin-top:30px}
+section.block h2{font-family:var(--serif);font-size:1.5rem;margin:0 0 4px}
+section.block > p.hint{margin:0 0 14px;color:var(--muted)}
+.list{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:12px 2px;border-bottom:1px solid var(--line)}
+.row .main{flex:1 1 240px;min-width:0}
+.row .title{font-family:var(--serif);font-weight:700;font-size:1.12rem}
+.row .meta{color:var(--muted);font-size:.9rem}
+.row .actions{display:flex;gap:8px;flex-wrap:wrap}
+.tag{display:inline-block;font-size:.78rem;padding:1px 8px;border-radius:99px;background:var(--t,var(--line));color:var(--c,var(--ink));font-weight:700;vertical-align:2px;margin-right:6px}
+.tag.vege{--c:var(--vege);--t:var(--vege-tint)} .tag.herb{--c:var(--herb);--t:var(--herb-tint)} .tag.flow{--c:var(--flow);--t:var(--flow-tint)}
+.status{font-size:.85rem;font-weight:700}
+.status.reserved{color:var(--flow)} .status.picked_up{color:var(--vege)} .status.cancelled{color:var(--muted)} .status.open{color:var(--herb)} .status.fulfilled{color:var(--vege)}
+
+/* Dialogs */
+dialog{border:0;padding:0;border-radius:14px;background:var(--surface);color:var(--ink);width:min(560px,calc(100vw - 24px));max-height:calc(100% - 32px);box-shadow:0 20px 60px -20px rgba(0,0,0,.5)}
+dialog::backdrop{background:rgba(20,25,21,.55)}
+.dlg{padding:22px 22px 20px;overflow:auto}
+.dlg-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.dlg h2{font-family:var(--serif);font-size:2rem;line-height:1.05;margin:4px 0 0}
+.dlg .variety{font-family:var(--serif);font-style:italic;color:var(--muted);font-size:1.15rem;margin:2px 0 0}
+.close{background:none;border:0;font-size:1.6rem;line-height:1;cursor:pointer;color:var(--muted);padding:2px 6px}
+.facts{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:16px 0;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.facts dt{color:var(--muted);font-size:.92rem}
+.facts dd{margin:0}
+.reserve-box{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.notice{padding:10px 12px;border-radius:8px;background:var(--paper);font-size:.95rem;margin-top:12px}
+form.stack{display:grid;gap:12px}
+form.stack label{display:grid;gap:4px;font-weight:500;font-size:.95rem}
+form.stack .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+form.stack input:not([type=checkbox]),form.stack select,form.stack textarea{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);font-weight:400}
+form.stack textarea{min-height:70px;resize:vertical}
+form.stack label.check{display:flex;gap:8px;align-items:center}
+.form-actions{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;margin-top:6px}
+.form-actions .right{display:flex;gap:10px;margin-left:auto}
+
+.table-wrap{overflow-x:auto}
+.qr-card{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start}
+#qr{background:#fff;padding:12px;border-radius:8px;line-height:0}
+#qr img,#qr canvas{display:block}
+
+/* Watercolor art */
+:root{--wc-paper:#FBF8EF}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--wc-paper:#E9E2D1}}
+:root[data-theme="dark"]{--wc-paper:#E9E2D1}
+.art{background:var(--wc-paper) radial-gradient(120% 90% at 30% 20%, rgba(255,255,255,.5), transparent 60%)}
+.art svg{display:block;width:100%;height:100%}
+.packet .art{height:124px;border-bottom:1px solid var(--line)}
+.dlg .art.big{height:220px;border-radius:10px;margin:0 0 14px}
+.art.mini{width:132px;height:99px;border-radius:8px;border:1px solid var(--line)}
+@media (max-width:520px){.packet .art{height:104px}.dlg .art.big{height:180px}}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100vw - 32px);z-index:10}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (prefers-reduced-motion: reduce){#toast{transition:none}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (max-width:520px){
+  .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px 12px}
+  .packet{min-height:220px}
+  .packet .name{font-size:1.22rem}
+  form.stack .two{grid-template-columns:1fr}
+}
+
+footer.foot{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:.9rem}
+/* Seed icons */
+.icons{display:inline-flex;gap:4px;align-items:center}
+.icons .ico{font-size:.95rem;line-height:1}
+.icons.with-text{flex-wrap:wrap;gap:6px 14px;color:var(--muted)}
+.icons.with-text .ico{font-size:.95rem}
+.packet .count{margin:4px 0 0;font-size:.85rem;color:var(--c);font-weight:500}
+.icon-filter{display:flex;gap:6px;flex-wrap:wrap}
+.ico-chip{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:4px 12px;cursor:pointer;font:inherit;font-size:.9rem;color:var(--muted)}
+.ico-chip[aria-pressed="true"]{border-color:var(--primary);color:var(--ink);background:var(--vege-tint)}
+.icon-checks{display:flex;flex-wrap:wrap;gap:8px 20px;margin:0 0 10px}
+/* Accounts */
+.acct-panel{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;margin-top:24px;padding:14px 16px;border:1px dashed var(--vege);border-radius:12px;background:var(--surface)}
+.acct-panel p{margin:4px 0 0;color:var(--muted);max-width:60ch}
+.acct-panel.signed{border-style:solid;border-color:var(--line)}
+.acct-panel .actions{display:flex;gap:8px;flex-wrap:wrap}
+.acct-edit{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;width:100%}
+.acct-edit label{display:grid;gap:4px;font-weight:500;flex:1 1 200px}
+.acct-edit input{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+.acct-line{margin:0 0 6px;color:var(--muted)}
+.linkish{background:none;border:0;padding:0;color:var(--primary);font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.code-in{font-size:1.6rem;letter-spacing:.3em;font-variant-numeric:tabular-nums;max-width:12ch}
+/* Holds */
+.in-baskets{font-weight:400;color:var(--muted)}
+.hold-left{color:var(--flow);font-weight:500}
+.pickup-by{margin:6px 0 0;font-size:.9rem;font-weight:700;color:var(--flow)}
+.pickup-by.late{color:var(--warn)}
+/* Community board */
+.board-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.drawer.pt-want{--c:var(--herb);--t:var(--herb-tint)} .drawer.pt-offer{--c:var(--vege);--t:var(--vege-tint)} .drawer.pt-talk{--c:var(--flow);--t:var(--flow-tint)}
+.posts{display:grid;gap:12px}
+.post{--c:var(--herb);--t:var(--herb-tint);background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:4px 12px 12px 4px;padding:12px 16px;min-width:0}
+.post.pt-offer{--c:var(--vege);--t:var(--vege-tint)} .post.pt-talk{--c:var(--flow);--t:var(--flow-tint)}
+.post.is-closed{opacity:.72}
+.post-top{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
+.ptag{font-size:.78rem;font-weight:700;padding:1px 9px;border-radius:99px;background:var(--t);color:var(--c)}
+.ptag.pt-offer{--c:var(--vege);--t:var(--vege-tint)} .ptag.pt-talk{--c:var(--flow);--t:var(--flow-tint)} .ptag.pt-want{--c:var(--herb);--t:var(--herb-tint)}
+.post .tag{margin:0}
+.post-when{color:var(--muted);font-size:.85rem;margin-left:auto}
+.reply-by .post-when{margin-left:0}
+.post-title{font-family:var(--serif);font-size:1.3rem;line-height:1.15;margin:6px 0 2px;text-wrap:balance}
+.post-by{color:var(--muted);font-size:.9rem}
+.post-msg{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;max-width:70ch}
+.post-acts{margin-top:10px;align-items:center}
+.replies{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;display:grid;gap:10px}
+.reply{padding:8px 12px;background:var(--paper);border-radius:10px}
+.reply-by{font-size:.88rem;font-weight:700;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.reply p{margin:3px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.reply-del{margin-left:auto;font-weight:400;font-size:.8rem;padding:1px 8px}
+.reply-form{display:grid;gap:8px}
+.reply-form textarea,.reply-row input{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);font:inherit;color:inherit;min-width:0}
+.reply-form textarea{min-height:64px;resize:vertical}
+.reply-row{display:flex;flex-wrap:wrap;gap:8px}
+.reply-row input{flex:1 1 160px}
+.seg{display:flex;flex-wrap:wrap;gap:4px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+.seg-btn{flex:1 1 auto;background:none;border:0;border-radius:7px;padding:7px 12px;cursor:pointer;font:inherit;font-weight:500;color:var(--muted)}
+.seg-btn[aria-checked="true"]{color:var(--primary-ink);background:var(--c,var(--primary))}
+.seg-btn.want{--c:var(--herb)} .seg-btn.offer{--c:var(--vege)} .seg-btn.talk{--c:var(--flow)}
+/* Admin portal */
+.portal-head{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;margin-top:26px}
+.portal-head h2{font-family:var(--serif);font-size:1.6rem;margin:0}
+.subtabs{display:flex;gap:4px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.subtab{background:none;border:0;border-radius:7px;padding:6px 14px;cursor:pointer;font:inherit;font-weight:500;color:var(--muted)}
+.subtab[aria-current="page"]{background:var(--primary);color:var(--primary-ink)}
+.subtab[aria-current="page"] .pill{background:var(--primary-ink);color:var(--primary)}
+.settings form{max-width:640px}
+.set-group{border:1px solid var(--line);border-radius:12px;padding:12px 16px 16px;margin:0;display:grid;gap:12px;min-width:0}
+.set-group legend{font-family:var(--serif);font-weight:700;font-size:1.1rem;padding:0 6px}
+.set-group label{align-content:start}
+.set-label{font-weight:500}
+.set-hint{color:var(--muted);font-size:.86rem;font-weight:400}
+/* Orders */
+.opt{color:var(--muted);font-weight:400}
+.order-q{margin:8px 0 0;padding:8px 12px;border-left:3px solid var(--vege);background:var(--paper);border-radius:0 8px 8px 0}
+.order-q-label{font-size:.82rem;font-weight:700;color:var(--muted)}
+.order-q p{margin:2px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.sel{user-select:all}
+.orders{display:grid;gap:12px}
+.order{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.order-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}
+.order-id{font-family:var(--serif);font-weight:700;font-size:1.15rem}
+.order-items{margin:6px 0 0;padding-left:18px}
+.order .meta,.order-items .meta{color:var(--muted);font-size:.88rem}
+.order .actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.note-in{flex:1 1 220px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);font:inherit;color:inherit}
+.row .actions select{padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+.status.open{color:var(--herb)}
+footer.foot{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+footer.foot a{color:inherit}
+.slogan{flex:1 1 320px;min-width:0}
+.switch{margin-left:auto;display:inline-flex;align-items:center;gap:8px;background:none;border:0;color:var(--muted);cursor:pointer;font:inherit;padding:4px}
+.switch .track{width:34px;height:20px;border-radius:99px;background:var(--line);position:relative;transition:background .15s}
+.switch .knob{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.3);transition:left .15s}
+.switch[aria-checked="true"]{color:var(--ink);font-weight:700}
+.switch[aria-checked="true"] .track{background:var(--primary)}
+.switch[aria-checked="true"] .knob{left:16px}
+.admin-bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;background:var(--flow-tint);border:1px solid var(--flow);color:var(--ink);border-radius:10px;padding:8px 14px;margin:0 0 16px;font-size:.95rem}
+.admin-bar[hidden]{display:none}
+.admin-line{display:block;font-size:.8rem;color:var(--muted);font-weight:400;margin-top:2px}
+.edit-link{background:none;border:1px dashed var(--flow);color:var(--ink);border-radius:8px;padding:3px 10px;cursor:pointer;font:inherit;font-size:.88rem}
+.edit-link:hover{background:var(--flow-tint)}
+.ed input:not([type=checkbox]),.ed select,.ed textarea{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);font:inherit;color:inherit}
+.ed textarea{min-height:64px;resize:vertical}
+.ed input.ed-name{font-family:var(--serif);font-weight:700;font-size:1.7rem;padding:4px 10px}
+.ed input.ed-variety{font-family:var(--serif);font-style:italic;font-size:1.1rem}
+.ed .facts dd input{padding:5px 8px}
+.ed .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ed label.lbl{display:block;font-size:.85rem;color:var(--muted);margin:10px 0 4px}
+.head-edit{display:grid;gap:8px;max-width:620px}
+.head-edit input{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font:inherit;color:inherit}
+.head-edit input.h1{font-family:var(--serif);font-weight:700;font-size:1.8rem}
+@media (max-width:520px){.ed .row2{grid-template-columns:1fr}}
+.local{margin:0 0 14px;padding:12px 14px;border-radius:10px;background:var(--vege-tint)}
+.local h3{font-family:var(--serif);font-size:1.1rem;margin:0 0 4px}
+.local p{margin:0}
+.dlg a{color:var(--primary);font-weight:500}
+.art.thumb{width:64px;height:48px;border-radius:6px;flex:0 0 auto;border:1px solid var(--line)}
+.row .actions .btn{white-space:nowrap}
+section.block h2{font-family:var(--serif)}
+.sign{text-align:center}
+.sign-title{font-family:var(--serif);font-size:2.2rem;margin:0}
+.sign-sub{color:var(--muted);margin:6px 0 16px}
+.sign #qr{display:inline-block}
+.sign-note{margin:14px auto 0;max-width:40ch}
+@media print{
+  body{background:#fff}
+  .wrap,#toast,.noprint{display:none!important}
+  dialog{box-shadow:none;width:100%;max-height:none;position:static}
+  dialog::backdrop{background:none}
+  .sign-title{font-size:3rem}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<filter id="wc0" filterUnits="userSpaceOnUse" x="-80" y="-80" width="360" height="320" color-interpolation-filters="sRGB">
+<feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="2" result="n"/>
+<feDisplacementMap in="SourceGraphic" in2="n" scale="7" xChannelSelector="R" yChannelSelector="G" result="d"/>
+<feGaussianBlur in="d" stdDeviation="0.7" result="b"/>
+<feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="6" result="g"/>
+<feColorMatrix in="g" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -0.9 1.25" result="ga"/>
+<feComposite in="b" in2="ga" operator="in" result="grain"/>
+<feMorphology in="b" operator="erode" radius="1.1" result="er"/>
+<feComposite in="b" in2="er" operator="out" result="edge"/>
+<feMerge><feMergeNode in="grain"/><feMergeNode in="edge"/></feMerge>
+</filter>
+<filter id="wc1" filterUnits="userSpaceOnUse" x="-80" y="-80" width="360" height="320" color-interpolation-filters="sRGB">
+<feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="3" seed="9" result="n"/>
+<feDisplacementMap in="SourceGraphic" in2="n" scale="8" xChannelSelector="R" yChannelSelector="G" result="d"/>
+<feGaussianBlur in="d" stdDeviation="0.7" result="b"/>
+<feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="13" result="g"/>
+<feColorMatrix in="g" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -0.9 1.25" result="ga"/>
+<feComposite in="b" in2="ga" operator="in" result="grain"/>
+<feMorphology in="b" operator="erode" radius="1.1" result="er"/>
+<feComposite in="b" in2="er" operator="out" result="edge"/>
+<feMerge><feMergeNode in="grain"/><feMergeNode in="edge"/></feMerge>
+</filter>
+<filter id="wc2" filterUnits="userSpaceOnUse" x="-80" y="-80" width="360" height="320" color-interpolation-filters="sRGB">
+<feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="3" seed="17" result="n"/>
+<feDisplacementMap in="SourceGraphic" in2="n" scale="6.5" xChannelSelector="R" yChannelSelector="G" result="d"/>
+<feGaussianBlur in="d" stdDeviation="0.7" result="b"/>
+<feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="21" result="g"/>
+<feColorMatrix in="g" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -0.9 1.25" result="ga"/>
+<feComposite in="b" in2="ga" operator="in" result="grain"/>
+<feMorphology in="b" operator="erode" radius="1.1" result="er"/>
+<feComposite in="b" in2="er" operator="out" result="edge"/>
+<feMerge><feMergeNode in="grain"/><feMergeNode in="edge"/></feMerge>
+</filter>
+<filter id="wcl" filterUnits="userSpaceOnUse" x="-80" y="-80" width="360" height="320">
+<feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="3" result="n"/>
+<feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+</filter>
+</defs></svg>
+<div class="wrap">
+  <div id="adminBar" class="admin-bar" hidden></div>
+  <header class="top">
+    <div id="headText">
+      <h1 id="libName">Seed Exchange Library</h1>
+      <p class="sub" id="libNote">Take a few seeds, grow something, bring some back.</p>
+    </div>
+    <nav class="tabs" id="tabs" aria-label="Sections"></nav>
+  </header>
+  <main id="view" aria-live="polite"><p class="sub" style="margin-top:24px">Opening the seed drawers…</p></main>
+  <footer class="foot"><span class="slogan">Brought to you by the PMU Social Committee. Grab some seeds, sow some memories, and let's grow together!</span> <a href="#" id="signLink">Print a sign with a QR code</a> <button type="button" id="adminToggle" class="switch" role="switch" aria-checked="false"><span class="track" aria-hidden="true"><span class="knob"></span></span>Admin</button></footer>
+</div>
+<dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
+<div id="toast" role="status"></div>
+<script>
+(() => {
+"use strict";
+/* ===== The one setting: your Apps Script data connector's web app address (ends in /exec) ===== */
+const API_URL = "https://script.google.com/macros/s/AKfycbxJ9Bzg_vbhr6n-OyFcvxaNvfBUaXTOLaDfSt00kJKB28Iq6BztvIZP8Le6jmk1v3dGXA/exec";
+
+const CATS = {
+  VEGE:{label:"Vegetables", one:"Vegetable", cls:"vege"},
+  HERB:{label:"Herbs", one:"Herb", cls:"herb"},
+  FLOW:{label:"Flowers", one:"Flower", cls:"flow"}
+};
+const CAT_ORDER = ["VEGE","HERB","FLOW"];
+const S = { data:null, tab:"browse", filter:{cat:"ALL", q:"", avail:false, icons:[]}, dlg:null, mine:[], orders:[], basket:[], admin:null, adminSeeds:null, adminOrders:null, orderFilter:"open", adminSection:"orders", adminSettings:null, settingsDraft:{} };
+const OS = { NEW:"Order placed", READY:"Ready for pickup", DONE:"Picked up", CANCELLED:"Cancelled", EXPIRED:"Not picked up" };
+const statusClass = st => ({"Order placed":"open","Ready for pickup":"reserved","Picked up":"picked_up","Cancelled":"cancelled","Not picked up":"cancelled","Reserved":"reserved"})[st] || "cancelled";
+
+/* ---------- helpers ---------- */
+function h(tag, props, ...kids){
+  const el = document.createElement(tag);
+  for (const [k,v] of Object.entries(props||{})){
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids.flat(Infinity)){
+    if (k == null || k === false) continue;
+    el.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  }
+  return el;
+}
+const $ = s => document.querySelector(s);
+function toast(msg){
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast._t); toast._t = setTimeout(()=>t.classList.remove("show"), 3600);
+}
+function ago(iso){
+  if (!iso) return "";
+  const d = (Date.now() - new Date(iso).getTime())/1000;
+  if (d < 90) return "just now";
+  if (d < 3600) return Math.round(d/60) + " min ago";
+  if (d < 86400) return Math.round(d/3600) + " hr ago";
+  const days = Math.round(d/86400);
+  return days === 1 ? "yesterday" : days + " days ago";
+}
+const norm = s => String(s||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+const plural = (n, w) => n + " " + w + (n === 1 ? "" : "s");
+const people = n => n + (n === 1 ? " person" : " people");
+const LS = {
+  get(k, d){ try { const v = localStorage.getItem("seedlib." + k); return v == null ? d : JSON.parse(v); } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem("seedlib." + k, JSON.stringify(v)); } catch(e){} }
+};
+async function call(fn, arg){
+  if (!API_URL || /PASTE/.test(API_URL)) throw new Error("This page isn't connected to its Google Sheet yet. The organizer needs to add the data connector address.");
+  let res;
+  try {
+    // text/plain keeps this a "simple" request, which Google's servers accept from any website
+    res = await fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify({fn, arg})});
+  } catch(e){ throw new Error("Couldn't reach the library. Check your connection and try again."); }
+  let out;
+  try { out = await res.json(); } catch(e){ throw new Error("The library sent back something unexpected. Try again in a moment."); }
+  if (!out.ok) throw new Error(String(out.error || "Something went wrong.").replace(/^(Exception|Error):\s*/,""));
+  return out.result;
+}
+function seedById(id){ return (S.data?.seeds||[]).find(s => s.id === id); }
+function sortedSeeds(){
+  return [...(S.data?.seeds||[])].sort((a,b) => (CAT_ORDER.indexOf(a.category) - CAT_ORDER.indexOf(b.category)) || String(a.code).localeCompare(String(b.code)));
+}
+
+/* ---------- watercolor illustrations ---------- */
+const P = {
+  leaf:"#5E8F3E", deep:"#2F5B34", sap:"#8DB35A", olive:"#9AA75A",
+  red:"#C73A2B", scarlet:"#DE4A2E", orange:"#E8892B", yellow:"#F1C232", butter:"#EFD27A",
+  tan:"#DDA85E", ochre:"#C98A3A", brown:"#5E3A22", plum:"#5A2F5E", purple:"#7A4A8E",
+  magenta:"#C0367C", pink:"#E283AE", rose:"#D9577A", blue:"#3A66B0", sky:"#7EA7DC",
+  lav:"#9D84C9", mist:"#CFD6E6", cream:"#EFE3C2", lime:"#C9DC7A", sage:"#8FA382", sageGray:"#AFBDA8", sageDeep:"#647A5C"
+};
+let F = "wc0", R = Math.random;
+const deg = a => a * Math.PI / 180;
+function wash(d,c,o=.6){ return `<path d="${d}" fill="${c}" fill-opacity="${o}" filter="url(#${F})"/>`; }
+function ell(cx,cy,rx,ry,c,o=.6,r=0){ return `<ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="${rx}" ry="${ry}" transform="rotate(${r.toFixed(1)} ${cx.toFixed(1)} ${cy.toFixed(1)})" fill="${c}" fill-opacity="${o}" filter="url(#${F})"/>`; }
+function dot(cx,cy,r,c,o=.7){ return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="${c}" fill-opacity="${o}" filter="url(#${F})"/>`; }
+function line(d,c,w=2.2,o=.7){ return `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-opacity="${o}" filter="url(#wcl)"/>`; }
+function leaf(x,y,len,w,ang,c,o=.6){
+  const d = `M0 0 C${len*.3} ${-w} ${len*.72} ${-w*.85} ${len} 0 C${len*.72} ${w*.85} ${len*.3} ${w} 0 0Z`;
+  return `<g transform="translate(${x} ${y}) rotate(${ang})">${wash(d,c,o)}${line(`M2 0 Q${len*.5} ${w*.12} ${len*.88} 0`,P.deep,.7,.3)}</g>`;
+}
+function petals(cx,cy,n,len,w,c,o=.6,r0=0){
+  let s = ""; for (let i=0;i<n;i++){ const a = r0 + i*360/n; s += ell(cx+Math.cos(deg(a))*len*.55, cy+Math.sin(deg(a))*len*.55, len*.55, w, c, o, a); } return s;
+}
+function lobed(cx,cy,r,c,o=.5){
+  const A = [-90,-35,20,160,215]; let s = "";
+  A.forEach(a => s += ell(cx+Math.cos(deg(a))*r*.42, cy+Math.sin(deg(a))*r*.42, r*.55, r*.42, c, o, a));
+  A.forEach(a => s += line(`M${cx} ${cy} L${(cx+Math.cos(deg(a))*r*.8).toFixed(1)} ${(cy+Math.sin(deg(a))*r*.8).toFixed(1)}`, P.deep, .8, .3));
+  return s;
+}
+function flame(x,y,hh,w,c,o=.6){ return wash(`M${x} ${y} C${x-w} ${y-hh*.3} ${x-w*.7} ${y-hh*.7} ${x+w*.1} ${y-hh} C${x+w*.6} ${y-hh*.7} ${x+w} ${y-hh*.35} ${x} ${y}Z`, c, o); }
+function umbel(x,y,r,c){
+  let s = ""; for (let i=0;i<7;i++){ const a = -160 + i*23; const px = x+Math.cos(deg(a))*r, py = y+Math.sin(deg(a))*r*.6;
+    s += line(`M${x} ${y+r*.5} L${px.toFixed(1)} ${py.toFixed(1)}`, P.olive, .8, .6) + dot(px,py,2.8,c,.8) + dot(px+2,py-2,1.8,c,.6); }
+  return s;
+}
+function hashStr(t){ let x = 2166136261; for (const ch of String(t)) x = Math.imul(x ^ ch.charCodeAt(0), 16777619) >>> 0; return x; }
+function rng(seed){ let x = hashStr(seed) || 1; return () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return (x % 10000) / 10000; }; }
+
+function basil(c1,c2,fc){
+  let s = line("M100 148 L100 26", P.deep, 2.2, .55);
+  [[124,40,17,195,-15],[98,36,15,202,-22],[74,30,13,210,-30],[54,22,10,218,-38]].forEach(([y,l,w,a,b]) => s += leaf(100,y,l,w,a,c1) + leaf(100,y,l-2,w-1,b,c2));
+  for (let i=0;i<6;i++) s += ell(100+(i%2?3.5:-3.5), 24-i*3.6, 3.4, 2.4, fc, .8, i%2?20:-20);
+  return s;
+}
+
+const ART = {
+  "bean-runner": {label:"Runner bean", draw:()=>
+    line("M100 150 C88 122 116 104 100 78 C86 56 114 38 102 8", P.deep, 2.4, .6) +
+    leaf(100,100,40,14,200,P.leaf) + leaf(100,100,36,13,-25,P.sap) + leaf(102,60,34,12,-15,P.leaf) + leaf(102,60,30,11,205,P.sap) +
+    leaf(104,28,26,9,-40,P.sap) + leaf(104,28,22,8,215,P.leaf) +
+    line("M104 70 Q118 64 130 66", P.deep, 1.2, .5) + ell(130,62,6,4.5,P.scarlet,.85,-25) + ell(137,68,6,4.5,P.red,.85,15) + ell(128,71,5.5,4,P.scarlet,.8,40) + ell(141,60,4,3,P.red,.75) +
+    line("M98 40 Q84 36 72 40", P.deep, 1.2, .5) + ell(70,37,5.5,4,P.scarlet,.85,20) + ell(64,43,5,4,P.red,.8,-10) + ell(74,45,4.5,3.5,P.scarlet,.8) +
+    wash("M92 88 C78 104 76 124 82 142 C86 140 88 122 96 92Z", P.sap, .7)},
+  "squash-summer": {label:"Summer squash", draw:()=>
+    lobed(78,70,46,P.leaf,.45) + lobed(56,104,30,P.sap,.4) + line("M60 148 C70 130 85 118 100 112", P.deep, 2.5, .5) +
+    wash("M96 122 C122 121 158 114 172 97 C178 89 169 84 163 92 C150 106 122 106 95 109 C86 111 86 123 96 122Z", P.yellow, .78) +
+    ell(128,115,26,3.5,P.ochre,.35,-8) +
+    line("M150 62 C148 80 140 96 132 106", P.deep, 1.8, .5) + petals(150,48,5,20,9,P.orange,.55,-90) + petals(150,48,5,12,6,P.yellow,.5,-54) + dot(150,48,5,P.ochre,.8)},
+  "cucumber": {label:"Cucumber", draw:()=> {
+    let s = lobed(62,56,34,P.leaf,.45) + line("M20 140 C50 110 70 90 100 80", P.deep, 2, .5) +
+      ell(118,98,34,11,P.leaf,.75,-18) + ell(114,94,24,4,P.sap,.35,-18) + ell(142,122,30,10,P.sap,.75,6) + ell(139,118,20,3.5,P.lime,.4,6);
+    [[102,100],[112,94],[124,92],[134,88],[128,104],[128,120],[146,121],[156,124],[140,127]].forEach(([x,y]) => s += dot(x,y,1.4,P.deep,.5));
+    return s + line("M100 80 C112 70 124 74 120 82 C117 88 110 82 114 78", P.sap, 1.2, .7) + petals(166,54,5,11,6,P.yellow,.65,-90) + dot(166,54,3,P.ochre,.8); }},
+  "squash-butternut": {label:"Butternut squash", draw:()=>
+    lobed(152,56,32,P.leaf,.4) + line("M180 146 C160 120 130 100 104 34", P.deep, 1.6, .35) +
+    wash("M90 34 C82 38 82 54 86 68 C70 82 66 118 96 128 C128 137 138 104 120 80 C112 66 114 40 106 34Z", P.tan, .75) +
+    ell(100,108,20,15,P.ochre,.3) + ell(92,56,4,13,P.cream,.4) + wash("M94 36 L95 22 L103 21 L103 35Z", P.olive, .8)},
+  "pea": {label:"Pea", draw:()=> {
+    let s = line("M30 146 C60 116 90 86 170 62", P.deep, 1.8, .45) + leaf(62,122,28,12,150,P.leaf) + leaf(62,122,26,11,40,P.sap,.5) +
+      wash("M36 98 C66 72 128 60 170 70 C154 92 92 112 36 98Z", P.sap, .6) + wash("M46 95 C74 81 124 71 160 73 C140 88 96 101 46 95Z", P.lime, .3);
+    [[66,88],[86,83],[106,79],[126,76],[145,74]].forEach(([x,y]) => s += dot(x,y,7.5,P.leaf,.7) + dot(x-2,y-2,2.4,P.cream,.55));
+    return s + line("M170 62 C182 52 186 40 176 36 C170 34 170 44 176 42", P.sap, 1.2, .7) + line("M150 62 C148 50 146 44 142 36", P.deep, 1.2, .5) +
+      ell(140,30,12,9,P.mist,.9,-20) + ell(150,38,9,7,P.mist,.85,20) + ell(132,37,7,5,P.cream,.8); }},
+  "basil-green": {label:"Basil, green", draw:()=> basil(P.leaf, P.sap, P.mist)},
+  "basil-purple": {label:"Basil, purple", draw:()=> basil(P.plum, P.purple, P.pink)},
+  "basil-lime": {label:"Basil, lime", draw:()=> {
+    let s = basil(P.sap, P.olive, P.mist) + dot(160,124,17,P.sap,.55) + dot(160,124,13,P.lime,.6);
+    for (let i=0;i<6;i++){ const a = i*60; s += line(`M160 124 L${(160+Math.cos(deg(a))*11).toFixed(1)} ${(124+Math.sin(deg(a))*11).toFixed(1)}`, P.cream, 1, .7); }
+    return s; }},
+  "dill": {label:"Dill", draw:()=> {
+    let s = line("M100 148 C98 110 80 70 68 44", P.olive, 1.6, .7) + line("M100 148 C102 100 118 60 126 32", P.olive, 1.6, .7) + line("M100 148 C110 110 140 80 150 64", P.olive, 1.4, .7);
+    for (let i=0;i<22;i++){ const x = 100 + (R()-.5)*70, y = 150 - R()*50, a = -90 + (R()-.5)*120, l = 8 + R()*14;
+      s += line(`M${x.toFixed(1)} ${y.toFixed(1)} l${(Math.cos(deg(a))*l).toFixed(1)} ${(Math.sin(deg(a))*l).toFixed(1)}`, R()>.5?P.sap:P.olive, .8, .55); }
+    return s + umbel(68,44,22,P.yellow) + umbel(126,32,20,P.yellow) + umbel(150,64,16,P.butter); }},
+  "cilantro": {label:"Cilantro", draw:()=> {
+    let s = ""; const ends = [[58,82],[80,58],[110,50],[136,70],[152,98]];
+    ends.forEach(([x,y]) => s += line(`M100 148 Q${(x+100)/2} ${y+40} ${x} ${y}`, P.sap, 1.4, .6));
+    ends.forEach(([x,y],i) => s += ell(x,y,9,7,P.leaf,.6) + ell(x-7,y+6,7,6,i%2?P.sap:P.leaf,.55) + ell(x+7,y+6,7,6,P.sap,.55) + ell(x,y+11,6,5,P.leaf,.45));
+    return s + line("M104 140 Q100 60 96 30", P.sap, 1, .6) + umbel(96,30,12,P.mist) + dot(96,24,2,P.pink,.6); }},
+  "parsley": {label:"Parsley", draw:()=> {
+    let s = ""; [[-130,56],[-110,64],[-90,70],[-70,64],[-50,56]].forEach(([a,l],i) => {
+      const x = 100+Math.cos(deg(a))*l*1.4, y = 148+Math.sin(deg(a))*l*1.6;
+      s += line(`M100 148 L${x.toFixed(1)} ${y.toFixed(1)}`, P.sap, 1.4, .6) + leaf(x,y,20,8,a-40,P.leaf) + leaf(x,y,22,9,a,i%2?P.sap:P.deep,.5) + leaf(x,y,20,8,a+40,P.leaf); });
+    return s; }},
+  "sunflower": {label:"Sunflower", draw:()=> {
+    let s = line("M100 150 C102 120 98 90 100 70", P.deep, 3.5, .55) + leaf(100,118,42,18,200,P.leaf) + leaf(100,102,38,16,-20,P.sap) +
+      petals(100,46,18,34,7,P.yellow,.6) + petals(100,46,18,24,5,P.orange,.3,10) + dot(100,46,15,P.brown,.8) + dot(100,46,9,P.ochre,.45);
+    for (let i=0;i<14;i++){ const a = R()*360, r = R()*12; s += dot(100+Math.cos(deg(a))*r, 46+Math.sin(deg(a))*r, 1.2, P.plum, .6); }
+    return s; }},
+  "sunflower-autumn": {label:"Sunflower, multicolor", draw:()=>
+    line("M72 150 C76 110 70 80 72 62", P.deep, 2.6, .5) + line("M140 150 C136 120 142 96 140 82", P.deep, 2.4, .5) + line("M112 150 C114 90 116 60 118 40", P.deep, 2, .45) +
+    leaf(72,112,34,14,200,P.leaf) + leaf(140,120,30,13,-20,P.sap) +
+    petals(118,32,12,17,4.5,P.yellow,.6) + dot(118,32,6,P.brown,.85) +
+    petals(72,52,14,26,6,P.ochre,.6) + petals(72,52,14,19,5,P.red,.35,12) + dot(72,52,11,P.brown,.85) +
+    petals(140,72,14,24,6,P.scarlet,.55) + petals(140,72,14,17,5,P.orange,.4,12) + dot(140,72,10,P.brown,.85)},
+  "wildflowers": {label:"Wildflower mix", draw:()=> {
+    let s = ""; for (let i=0;i<14;i++){ const x = 20 + R()*160; s += line(`M${x.toFixed(1)} 150 Q${(x+(R()-.5)*20).toFixed(1)} 125 ${(x+(R()-.5)*30).toFixed(1)} ${(96+R()*30).toFixed(1)}`, R()>.5?P.olive:P.sap, 1, .55); }
+    const C = [P.blue,P.pink,P.yellow,P.orange,P.lav,P.scarlet,P.sky,P.magenta,P.yellow];
+    C.forEach((c,i) => { const x = 28 + i*18 + (R()-.5)*10, y = 36 + R()*60, n = 5 + (i%3===0?1:0), l = 9 + R()*5;
+      s += line(`M${(x+(R()-.5)*16).toFixed(1)} 150 Q${x.toFixed(1)} ${(y+50).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`, P.leaf, 1.1, .6) + petals(x,y,n,l,4,c,.62,R()*60) + dot(x,y,2.6,c===P.yellow?P.brown:P.ochre,.85); });
+    return s; }},
+  "celosia": {label:"Celosia", draw:()=>
+    leaf(90,132,30,9,200,P.leaf) + leaf(110,134,30,9,-20,P.sap) + leaf(100,120,24,8,240,P.leaf) +
+    line("M80 146 L80 100", P.leaf, 2, .6) + line("M122 146 L122 104", P.leaf, 2, .6) + line("M102 146 L102 112", P.leaf, 2, .6) +
+    flame(80,102,74,17,P.magenta,.55) + flame(80,98,54,9,P.pink,.4) + flame(122,106,64,15,P.orange,.55) + flame(122,102,46,8,P.yellow,.45) +
+    flame(102,114,50,12,P.scarlet,.5) + flame(102,110,34,6,P.orange,.4)},
+  "mallow": {label:"Mallow", draw:()=> {
+    let s = lobed(66,112,26,P.leaf,.45) + lobed(142,118,22,P.sap,.4) + line("M100 150 C96 120 84 80 80 56", P.deep, 1.8, .5) + line("M104 150 C112 110 128 70 134 48", P.deep, 1.6, .5);
+    [[80,54,20,P.pink],[134,46,16,P.lav],[112,90,14,P.rose]].forEach(([x,y,r,c]) => { s += petals(x,y,5,r,r*.5,c,.6,-90);
+      for (let i=0;i<5;i++){ const a = -90 + i*72; s += line(`M${x} ${y} L${(x+Math.cos(deg(a))*r*.8).toFixed(1)} ${(y+Math.sin(deg(a))*r*.8).toFixed(1)}`, P.magenta, .8, .5); }
+      s += dot(x,y,2.6,P.mist,.9); });
+    return s; }},
+  "poppy": {label:"Poppy", draw:()=> {
+    let s = line("M96 150 C92 120 104 100 96 76", P.olive, 2, .6) + line("M150 150 C154 110 162 76 152 58", P.olive, 1.6, .6) + line("M48 150 C46 130 52 112 48 100", P.olive, 1.4, .6) +
+      leaf(96,132,26,8,200,P.olive) + leaf(96,126,24,8,-30,P.sap) + ell(150,60,7,11,P.sap,.75,24) +
+      ell(80,58,20,17,P.red,.7,-20) + ell(112,58,20,17,P.scarlet,.7,20) + ell(96,70,22,15,P.red,.65) + ell(96,46,18,14,P.scarlet,.55) + dot(96,59,7,P.plum,.9);
+    for (let i=0;i<10;i++){ const a = i*36; s += dot(96+Math.cos(deg(a))*10, 59+Math.sin(deg(a))*10, 1.3, P.brown, .7); }
+    return s + petals(48,94,4,14,8,P.orange,.65,45) + dot(48,94,3.5,P.plum,.85); }},
+  "lobelia": {label:"Lobelia", draw:()=> {
+    let s = ell(100,114,74,30,P.leaf,.45) + ell(100,106,56,22,P.sap,.35); const C = [P.blue,P.sky,P.lav,P.purple,P.blue];
+    for (let i=0;i<40;i++){ const a = R()*Math.PI, r = Math.sqrt(R()); const x = 100 + Math.cos(a)*r*66*(R()>.5?1:-1), y = 110 - Math.sin(a)*r*34 + R()*12; const c = C[i%C.length];
+      s += ell(x-2.5,y,3,2.2,c,.8,-20) + ell(x+2.5,y,3,2.2,c,.8,20) + ell(x,y+3,3.6,2.2,c,.8) + dot(x,y+1,.9,P.cream,.9); }
+    return s; }},
+  "phlox": {label:"Phlox", draw:()=> {
+    let s = ""; for (let i=0;i<5;i++){ const x = 80 + i*10; s += line(`M${x} 150 Q${x+(i-2)*4} 110 ${100+(i-2)*14} 70`, P.leaf, 1.4, .55) + leaf(x+(i-2)*3,120-i*3,16,4,i<2?210:-30,P.sap); }
+    const C = [P.pink,P.rose,P.magenta,P.lav,P.pink];
+    for (let i=0;i<28;i++){ const x = 100 + (R()-.5)*96, y = 58 + (R()-.5)*44 + Math.pow((x-100)/48,2)*18;
+      s += petals(x,y,5,8,3.4,C[i%C.length],.62,R()*72) + dot(x,y,1.5,P.magenta,.85); }
+    return s; }},
+  "bluebonnet": {label:"Bluebonnet", draw:()=> {
+    let s = "";
+    const palm = (x,y,l) => { let t = ""; for (let i=0;i<5;i++) t += leaf(x,y,l,4.5,-160+i*35,i%2?P.olive:P.sap,.55); return t; };
+    s += palm(60,146,24) + palm(150,146,22) + palm(104,148,20);
+    [[78,122,30],[128,126,40],[104,134,20]].forEach(([x,base,top]) => { s += line(`M${x} 150 L${x} ${base}`, P.olive, 1.8, .6);
+      const n = 10; for (let i=0;i<n;i++){ const t = i/(n-1), y = base-(base-top)*t, z = 7-4*t, c = i>=n-2 ? P.mist : (i%2?P.blue:P.sky);
+        s += ell(x-z*.7,y,z,z*.7,c,.78,-20) + ell(x+z*.7,y-2,z,z*.7,c,.78,20); } });
+    return s; }},
+  "tomato": {label:"Tomato", draw:()=> {
+    let s = line("M40 20 C70 40 80 60 90 74 M90 74 C110 70 126 78 130 88", P.deep, 2, .5) + leaf(62,36,30,10,-30,P.leaf) + leaf(62,36,28,9,150,P.sap) + leaf(150,70,28,10,-10,P.leaf) + leaf(150,70,24,9,60,P.sap,.5) +
+      dot(88,100,25,P.red,.72) + dot(80,92,8,P.orange,.35) + dot(132,110,20,P.scarlet,.72) + dot(126,104,6,P.orange,.35);
+    [[88,76],[132,90]].forEach(([x,y]) => { for (let i=0;i<5;i++) s += leaf(x,y,9,2.5,-90+i*72,P.leaf,.75); });
+    return s; }},
+  "pepper": {label:"Pepper", draw:()=>
+    leaf(60,50,34,13,200,P.leaf) + leaf(60,50,30,12,-30,P.sap) + leaf(150,40,30,11,-20,P.leaf) + line("M40 20 C70 30 100 30 150 26", P.deep, 1.6, .45) +
+    wash("M82 44 C66 46 62 70 66 96 C70 116 84 126 92 118 C100 126 114 116 116 96 C120 70 112 46 98 44 C94 42 86 42 82 44Z", P.red, .72) + ell(78,78,5,18,P.orange,.35) +
+    wash("M88 44 L90 32 L96 32 L96 44Z", P.leaf, .8) +
+    wash("M138 36 C134 60 136 100 150 132 C156 128 152 96 150 60 C150 46 146 36 138 36Z", P.leaf, .7) + wash("M138 36 L136 26 L142 26Z", P.deep, .7)},
+  "zinnia": {label:"Zinnia", draw:()=>
+    line("M90 150 C92 120 88 96 90 76", P.leaf, 2.2, .55) + line("M146 150 C144 124 148 110 146 98", P.leaf, 2, .55) + leaf(90,122,28,9,205,P.sap) + leaf(146,128,24,8,-25,P.leaf) +
+    petals(90,58,14,28,7,P.orange,.55) + petals(90,58,14,19,6,P.scarlet,.45,13) + petals(90,58,10,10,4,P.red,.5,5) + dot(90,58,5,P.ochre,.9) +
+    petals(146,84,12,20,6,P.pink,.55) + petals(146,84,12,13,4.5,P.magenta,.45,15) + dot(146,84,3.5,P.yellow,.9)},
+  "marigold": {label:"Marigold", draw:()=> {
+    let s = line("M96 150 C98 120 94 100 96 82", P.leaf, 2.2, .55) + line("M146 150 C144 130 148 118 146 108", P.leaf, 2, .55);
+    for (let i=0;i<5;i++) s += leaf(96,128-i*9,14,4,i%2?200:-20,P.sap);
+    [[96,58,26],[146,94,17]].forEach(([x,y,r]) => { for (let k=0;k<4;k++) s += petals(x,y,12,r-k*r*.22,Math.max(2.5,6-k),k%2?P.yellow:P.orange,.5,k*15); s += dot(x,y,3,P.ochre,.9); });
+    return s; }},
+  "greens": {label:"Leafy greens", draw:()=> {
+    let s = ""; for (let i=0;i<10;i++){ const a = -180 + i*20; s += leaf(100,118,46,19,a,i%2?P.sap:P.leaf,.5); }
+    for (let i=0;i<6;i++){ const a = -160 + i*28; s += leaf(100,116,28,13,a,P.lime,.45); }
+    return s; }},
+  "sage": {label:"Sage", draw:()=> {
+    let s = "";
+    // flower spike rising behind the leaves
+    s += line("M128 112 Q131 84 134 22", P.olive, 1.8, .6);
+    for (let i=0;i<7;i++){ const y = 32 + i*8, z = 4.8 - i*.2;
+      s += ell(134-z,y,z+.4,z*.72,i%2?P.lav:P.purple,.78,-28) + ell(134+z,y-2,z+.4,z*.72,i%2?P.purple:P.lav,.78,28); }
+    s += ell(134,25,3.2,2.4,P.lav,.75);
+    // back layer: long broad leaves fanning out from the crown
+    [[-172,62],[-150,68],[-128,66],[-106,60],[-80,58],[-56,66],[-32,68],[-10,60]].forEach(([a,l],i) =>
+      s += leaf(100,136,l,l*.4,a,i%2?P.sageGray:P.sage,.55));
+    // front layer, shorter and overlapping
+    [[-160,44],[-136,48],[-112,46],[-90,42],[-66,46],[-42,48],[-20,44]].forEach(([a,l],i) =>
+      s += leaf(100,138,l,l*.44,a,i%2?P.sage:P.sageGray,.6));
+    // deep-green new growth at the crown
+    s += leaf(100,138,26,11,-125,P.sageDeep,.5) + leaf(100,138,26,11,-55,P.sageDeep,.5);
+    // pebbly, felted leaf texture
+    for (let i=0;i<46;i++){ const a = deg(-172 + R()*164), r = 14 + R()*48;
+      s += dot(100+Math.cos(a)*r, 136+Math.sin(a)*r*.9, .9, P.cream, .5); }
+    return s; }},
+  "herb-sprig": {label:"Herb sprig", draw:()=> {
+    let s = line("M70 148 C80 110 100 70 130 22", P.olive, 1.6, .6);
+    for (let i=0;i<9;i++){ const t = i/9, x = 70+60*t+Math.sin(t*3)*6, y = 148-126*t; s += leaf(x,y,14-t*6,4,-150+t*20,P.olive,.6) + leaf(x,y,14-t*6,4,-20-t*20,P.sap,.6); }
+    return s; }},
+  "cosmos": {label:"Flower", draw:()=> {
+    let s = ""; [[70,60,P.pink],[128,46,P.rose],[112,96,P.magenta]].forEach(([x,y,c]) => { s += line(`M${x} ${y} Q${x+(100-x)*.3} 120 100 150`, P.leaf, 1.4, .55) + petals(x,y,8,20,6,c,.58,R()*45) + dot(x,y,4.5,P.yellow,.9); });
+    for (let i=0;i<6;i++) s += line(`M100 150 l${((R()-.5)*50).toFixed(1)} ${(-30-R()*30).toFixed(1)}`, P.sap, .8, .5);
+    return s; }}
+};
+
+/* Paintings from the Pictures tab of the Sheet, cleaned so only drawing code gets through. */
+let PICS = {}, PIC_ORDER = [];
+const SVG_TAGS = new Set(["g","path","ellipse","circle","rect","line","polyline","polygon"]);
+const SVG_ATTRS = new Set(["d","cx","cy","r","rx","ry","x","y","x1","y1","x2","y2","width","height","points","transform","fill","fill-opacity","stroke","stroke-width","stroke-linecap","stroke-linejoin","stroke-opacity","opacity","filter"]);
+const _clean = {};
+function cleanSvg(src){
+  if (_clean[src] != null) return _clean[src];
+  let out = "";
+  try {
+    const doc = new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg">${src}</svg>`, "image/svg+xml");
+    if (doc.querySelector("parsererror")) throw 0;
+    const walk = el => {
+      for (const c of [...el.children]){
+        if (!SVG_TAGS.has(c.localName)){ c.remove(); continue; }
+        for (const a of [...c.attributes]){
+          const v = a.value;
+          if (!SVG_ATTRS.has(a.name) || /url\(|javascript:|expression/i.test(v) && !(a.name === "filter" && /^url\(#wc[0-2l]\)$/.test(v))) c.removeAttribute(a.name);
+        }
+        walk(c);
+      }
+    };
+    walk(doc.documentElement);
+    out = doc.documentElement.innerHTML;
+  } catch(e){ out = ""; }
+  return (_clean[src] = out);
+}
+function setPictures(list){
+  PICS = {}; PIC_ORDER = [];
+  (list||[]).forEach(p => { const svg = cleanSvg(p.svg); if (svg && !PICS[p.key]){ PICS[p.key] = {...p, svg}; PIC_ORDER.push(p.key); } });
+}
+function termHit(text, term){
+  term = norm(term); if (!term) return false;
+  return [term, term+"s", term+"es"].some(t => text.includes(" " + t + " "));
+}
+function pictureOptions(){
+  const seen = new Set(PIC_ORDER);
+  return PIC_ORDER.map(k => [k, PICS[k].label]).concat(Object.keys(ART).filter(k => !seen.has(k)).map(k => [k, ART[k].label]));
+}
+function artKey(s){
+  if (s.art && (PICS[s.art] || ART[s.art])) return s.art;
+  if (PIC_ORDER.length){
+    const text = " " + norm((s.name||"") + " " + (s.variety||"")) + " ";
+    for (const k of PIC_ORDER){
+      const alts = String(PICS[k].match||"").split(",").map(x => x.trim()).filter(Boolean);
+      if (alts.some(alt => alt.split("+").every(term => termHit(text, term)))) return k;
+    }
+  }
+  const t = " " + norm((s.name||"") + " " + (s.variety||"")) + " ";
+  const has = (...ws) => ws.some(w => t.includes(w));
+  if (has("basil")) return has("opal","purple","rubin"," red") ? "basil-purple" : has("lime","lemon") ? "basil-lime" : "basil-green";
+  if (has("sunflower")) return has("autumn"," red","bronze","velvet","chocolate") ? "sunflower-autumn" : "sunflower";
+  if (has("butternut","pumpkin","winter","acorn")) return "squash-butternut";
+  if (has("squash","zucchini")) return "squash-summer";
+  if (has("cucumber","cuke","melon")) return "cucumber";
+  if (has(" bean")) return "bean-runner";
+  if (has(" pea ","peas","snap pea","snow pea")) return "pea";
+  if (has("tomato")) return "tomato";
+  if (has("pepper","jalapeno","chili","chile","habanero")) return "pepper";
+  if (has("lettuce","kale","chard","spinach","cabbage","greens","collard","arugula","mesclun")) return "greens";
+  if (has("dill","fennel")) return "dill";
+  if (has("cilantro","coriander")) return "cilantro";
+  if (has("parsley")) return "parsley";
+  if (has(" sage ","salvia")) return "sage";
+  if (has("wildflower","meadow")) return "wildflowers";
+  if (has("celosia","cockscomb","amaranth")) return "celosia";
+  if (has("mallow","hollyhock","hibiscus")) return "mallow";
+  if (has("poppy")) return "poppy";
+  if (has("lobelia")) return "lobelia";
+  if (has("phlox")) return "phlox";
+  if (has("bluebonnet","lupine","lupin")) return "bluebonnet";
+  if (has("zinnia")) return "zinnia";
+  if (has("marigold","calendula")) return "marigold";
+  const d = PIC_ORDER.find(k => PICS[k].def === s.category);   // a Sheet picture marked as a category default
+  if (d) return d;
+  return {VEGE:"greens", HERB:"herb-sprig", FLOW:"cosmos"}[s.category] || "cosmos";
+}
+function artSVG(s){
+  const key = artKey(s), seed = s.id || s.code || s.name || "x";
+  F = "wc" + (hashStr(seed) % 3); R = rng(seed);
+  const bg = {VEGE:P.sap, HERB:P.lav, FLOW:P.butter}[s.category] || P.sap;
+  const body = PICS[key] ? PICS[key].svg.replace(/url\(#wc0\)/g, `url(#${F})`) : (ART[key] || ART.cosmos).draw();
+  return `<svg viewBox="0 0 200 150" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">${ell(100,80,92,58,bg,.14,-6)}${body}</svg>`;
+}
+function artEl(s, cls){ const d = h("div",{class:"art" + (cls ? " "+cls : ""), "aria-hidden":"true"}); d.innerHTML = artSVG(s); return d; }
+
+
+/* ---------- data ---------- */
+async function load(quiet){
+  try {
+    S.data = await call("getData", {holdId: holdId()});
+    setPictures(S.data.pictures);
+    render();
+  } catch(e){
+    if (!quiet || !S.data) $("#view").replaceChildren(h("div",{class:"empty",style:"margin-top:28px"}, h("p",{}, e.message)));
+  }
+}
+async function refreshMine(){
+  const list = LS.get("mine", []), olist = LS.get("orders", []);
+  try {
+    const [got, ords] = await Promise.all([
+      list.length ? call("myReservations", list.map(x => ({id:x.id, code:x.code}))) : [],
+      olist.length ? call("myOrders", olist.map(x => ({id:x.id, code:x.code}))) : []]);
+    const byId = Object.fromEntries(got.map(g => [g.id, g]));
+    S.mine = list.map(x => ({...x, ...(byId[x.id]||{})})).filter(x => byId[x.id]);
+    const codes = Object.fromEntries(olist.map(x => [x.id, x.code]));
+    const merged = {};
+    ords.forEach(o => merged[o.id] = {...o, code:codes[o.id]});
+    if (acctToken()){
+      try {
+        const me = await call("accountMe", {token: acctToken()});
+        S.account = me.account; me.orders.forEach(o => merged[o.id] = o);
+      } catch(e){ if (/^ACCOUNT:/.test(e.message)) signOutLocal(); }
+    }
+    S.orders = Object.values(merged).sort((a,b) => String(b.placedAt).localeCompare(String(a.placedAt)));
+    render();
+  } catch(e){}
+}
+function remember(k, v){ if (v) LS.set(k, v); }
+function askedIds(){ return LS.get("asked", []); }
+const activeOrder = o => o.status === OS.NEW || o.status === OS.READY;
+function heldOnDevice(){
+  return S.mine.filter(c => c.status === "Reserved").reduce((a,c) => a + (c.qty||1), 0)
+       + S.orders.filter(activeOrder).reduce((a,o) => a + (o.packets||0), 0);
+}
+function pickupLimit(){ return S.data.maxPerPickup || 15; }
+function basketCount(){ return S.basket.reduce((a,i) => a + i.qty, 0); }
+function inBasket(id){ const i = S.basket.find(x => x.seedId === id); return i ? i.qty : 0; }
+function pickupLeft(){ return Math.max(0, pickupLimit() - heldOnDevice() - basketCount()); }
+function saveBasket(){ S.basket = S.basket.filter(i => i.qty > 0); LS.set("basket", S.basket); }
+
+/* Basket holds: packets in a basket are set aside for this browser for a while, then go back to the vault. */
+function holdId(){
+  let id = LS.get("holdId", "");
+  if (!/^[A-Za-z0-9]{12,40}$/.test(id)){
+    const a = new Uint8Array(18); (window.crypto || {}).getRandomValues ? crypto.getRandomValues(a) : a.forEach((_,i)=>a[i]=Math.random()*256|0);
+    id = Array.from(a, b => "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"[b % 62]).join("");
+    LS.set("holdId", id); if (LS.get("holdId","") !== id) S._memHold = id;
+  }
+  return S._memHold || id;
+}
+const seedLabel = id => { const s = seedById(id); return s ? [s.name, s.variety].filter(Boolean).join(" ") : "a seed"; };
+let holdSync = Promise.resolve();
+function syncHolds(note){
+  holdSync = holdSync.then(async () => {
+    try {
+      const r = await call("holdBasket", {holdId: holdId(), items: S.basket.map(i => ({seedId:i.seedId, qty:i.qty, until:i.until||""}))});
+      S.basket = r.items.map(i => ({seedId:i.seedId, qty:i.qty, until:i.until}));
+      saveBasket();
+      const msgs = r.changed.map(c => c.reason === "expired" ? `Your hold on ${seedLabel(c.seedId)} ran out, so it went back to the vault.`
+        : c.reason === "taken" ? `${seedLabel(c.seedId)} was just taken, so it came out of your basket.`
+        : c.reason === "fewer" ? `Only ${c.qty} of ${seedLabel(c.seedId)} could be held for you.`
+        : `${seedLabel(c.seedId)} is no longer in the library.`);
+      if (msgs.length) toast(msgs.join(" ")); else if (note) toast(note);
+    } catch(e){ toast(e.message); }
+    await load(true);
+  });
+  return holdSync;
+}
+function addToBasket(s, qty){
+  const cur = S.basket.find(x => x.seedId === s.id);
+  if (cur) cur.qty += qty; else S.basket.push({seedId:s.id, qty});
+  saveBasket();
+  return syncHolds(`Added ${plural(qty,"packet")} of ${s.name}. It's held for you for ${holdLabel(S.data.holdMinutes||60)}.`);
+}
+function holdLabel(m){ return m % 60 === 0 ? plural(m/60,"hour") : plural(m,"minute"); }
+function leftLabel(until){
+  const ms = new Date(until).getTime() - Date.now();
+  if (ms <= 60000) return "less than a minute";
+  const m = Math.ceil(ms/60000);
+  return m >= 60 ? `${Math.floor(m/60)} hr ${m%60 ? (m%60)+" min" : ""}`.trim() : `${m} min`;
+}
+/* Every 20 seconds: refresh the countdowns in place, and release anything whose hold ran out. */
+function tickHolds(){
+  document.querySelectorAll("[data-until]").forEach(el => { el.textContent = "Held for " + leftLabel(el.dataset.until); });
+  const now = Date.now(), gone = S.basket.filter(i => i.until && new Date(i.until).getTime() <= now);
+  if (gone.length){
+    S.basket = S.basket.filter(i => !gone.includes(i)); saveBasket();
+    toast(gone.length === 1 ? `Your hold on ${seedLabel(gone[0].seedId)} ran out, so it went back to the vault.` : `Your basket hold ran out, so ${plural(gone.length,"seed")} went back to the vault.`);
+    render(); syncHolds();
+  }
+}
+setInterval(tickHolds, 20000);
+
+/* ---------- render ---------- */
+function render(){
+  const d = S.data; if (!d) return;
+  document.title = d.name;
+  renderHeader(); renderAdminChrome();
+  renderTabs();
+  const v = $("#view"); v.replaceChildren();
+  if (S.tab === "browse") renderBrowse(v);
+  else if (S.tab === "mine") renderMine(v);
+  else if (S.tab === "basket") renderBasket(v);
+  else if (S.tab === "admin" && S.admin) renderAdminPortal(v);
+  else renderRequests(v);
+  if (S.dlg && S.dlg.type === "seed" && $("#dlg").open) renderSeedDialog(S.dlg.id);
+}
+function renderTabs(){
+  if (S.tab === "admin" && !S.admin) S.tab = "browse";
+  const mineCount = S.mine.filter(c => c.status === "Reserved").length + S.orders.filter(activeOrder).length;
+  const tabs = [["browse","Browse seeds"],["basket","Basket",basketCount()],["mine","My seeds",mineCount],["requests","Community board"]];
+  if (S.admin) tabs.push(["admin","Admin portal",(S.adminOrders||[]).filter(o => o.status === OS.NEW).length]);
+  $("#tabs").replaceChildren(...tabs.map(([id,label,n]) =>
+    h("button",{type:"button","aria-current":S.tab===id?"page":null,onclick:()=>{S.tab=id;render();window.scrollTo({top:0});}},
+      label, n ? h("span",{class:"pill","aria-label":`(${n})`},n) : null)));
+}
+
+/* Browse */
+function renderBrowse(v){
+  const seeds = S.data.seeds;
+  const counts = {ALL:seeds.length};
+  CAT_ORDER.forEach(c => counts[c] = seeds.filter(s => s.category === c).length);
+  const drawer = (id,label) => h("button",{type:"button",class:"drawer",
+      style: id==="ALL" ? null : `--c:var(--${CATS[id].cls});--t:var(--${CATS[id].cls}-tint)`,
+      "aria-pressed": String(S.filter.cat===id), onclick:()=>{S.filter.cat=id;render();}},
+      label, h("small",{},counts[id]));
+  const search = h("input",{class:"search",type:"search",placeholder:"Search by name or variety","aria-label":"Search seeds",value:S.filter.q,
+    oninput:e=>{S.filter.q=e.target.value; renderGrid();}});
+  const availBox = h("label",{class:"check"}, h("input",{type:"checkbox",checked:S.filter.avail,onchange:e=>{S.filter.avail=e.target.checked;renderGrid();}}), "Available now");
+  const iconFilter = h("div",{class:"icon-filter",role:"group","aria-label":"Only show seeds that are"},
+    ICONS.map(i => h("button",{type:"button",class:"ico-chip","aria-pressed":String(S.filter.icons.includes(i.key)),title:"Only "+i.label.toLowerCase(),
+      onclick:e=>{ const on = S.filter.icons.includes(i.key); S.filter.icons = on ? S.filter.icons.filter(k=>k!==i.key) : [...S.filter.icons, i.key];
+        e.currentTarget.setAttribute("aria-pressed", String(!on)); renderGrid(); }}, i.icon, " ", i.label)));
+  v.append(h("div",{class:"filters"},
+    h("div",{class:"drawers",role:"group","aria-label":"Category"}, drawer("ALL","All"), ...CAT_ORDER.map(c=>drawer(c,CATS[c].label))),
+    search, availBox, iconFilter,
+    S.admin ? h("button",{class:"btn",type:"button",style:"margin-left:auto",onclick:()=>openSeedEditor(null, {category: S.filter.cat !== "ALL" ? S.filter.cat : "VEGE"})},"Add seed") : null));
+  v.append(h("div",{id:"grid"}));
+  renderGrid();
+}
+function renderGrid(){
+  const g = $("#grid"); if (!g) return;
+  const q = norm(S.filter.q);
+  const list = sortedSeeds().filter(s =>
+    (S.filter.cat === "ALL" || s.category === S.filter.cat) &&
+    (!q || norm([s.name,s.variety,s.code,s.description].join(" ")).includes(q)) &&
+    (!S.filter.avail || s.available > 0) &&
+    S.filter.icons.every(k => s[k]));
+  if (!S.data.seeds.length){
+    g.replaceChildren(h("div",{class:"empty"}, h("p",{},"The library is empty so far. Request something you'd like to grow."), requestButton()));
+    return;
+  }
+  if (!list.length){
+    g.replaceChildren(h("div",{class:"empty"},
+      h("p",{},q ? `Nothing matches “${S.filter.q}”.` : "Nothing in this drawer right now."), requestButton(S.filter.q)));
+    return;
+  }
+  g.replaceChildren(h("div",{class:"grid"}, list.map(packetCard)));
+}
+function requestButton(prefill){
+  return h("button",{class:"btn ghost",type:"button",onclick:()=>openPostForm({type:"want", title:prefill||""})},"Request a seed");
+}
+function packetCard(s){
+  const cat = CATS[s.category] || CATS.VEGE;
+  const a = s.available;
+  return h("button",{type:"button",class:"packet "+cat.cls,onclick:()=>openSeed(s.id),"aria-label":`${s.name}${s.variety?", "+s.variety:""}. ${a?plural(a,"packet")+" available":"Out of stock"}`},
+    h("div",{class:"flap","aria-hidden":"true"}, h("span",{},cat.one), h("span",{},s.code||"")),
+    artEl(s),
+    h("div",{class:"body"},
+      h("p",{class:"name"}, s.name),
+      s.variety ? h("p",{class:"variety"}, s.variety) : null,
+      seedCount(s) ? h("p",{class:"count"}, seedCount(s) + " per packet") : null,
+      s.description ? h("p",{class:"blurb"}, s.description) : null),
+    h("div",{class:"foot"},
+      h("span",{}, a ? h("span",{class:"avail"}, plural(a,"packet")+" available") : s.inBaskets ? h("span",{class:"avail out"},"In someone's basket") : h("span",{class:"avail out"},"Out, request it"),
+        a && s.inBaskets ? h("span",{class:"admin-line"}, `${s.inBaskets} in someone's basket`) : null,
+        adminInfo(s) ? h("span",{class:"admin-line"}, adminInfo(s)) : null),
+      iconRow(s)));
+}
+
+/* Dialog plumbing */
+function showDialog(){ const d = $("#dlg"); if (!d.open) d.showModal(); }
+function closeDialog(){ const d = $("#dlg"); if (d.open) d.close(); }
+$("#dlg").addEventListener("close", () => { S.dlg = null; });
+$("#dlg").addEventListener("click", e => { if (e.target === e.currentTarget) closeDialog(); });
+const closeBtn = () => h("button",{class:"close",type:"button","aria-label":"Close",onclick:closeDialog},"×");
+function busy(btn, on, label){ btn.disabled = on; if (label) btn.textContent = on ? "Saving…" : label; }
+
+/* Seed detail */
+function openSeed(id){ S.dlg = {type:"seed", id}; renderSeedDialog(id); showDialog(); }
+function renderSeedDialog(id){
+  const s = seedById(id); const body = $("#dlgBody");
+  if (!s){ body.replaceChildren(h("div",{}, h("p",{},"This seed was removed from the library."), h("button",{class:"btn quiet",onclick:closeDialog},"Close"))); return; }
+  const cat = CATS[s.category] || CATS.VEGE;
+  const a = s.available;
+  const mine = S.mine.filter(c => c.seedId === s.id && c.status === "Reserved");
+  const openReq = S.data.requests.find(r => r.type === "want" && r.status === "open" && (r.seedId === s.id || norm(r.title) === norm(s.name + " " + (s.variety||""))));
+  const facts = [["Sun",s.sun],["When to sow",s.sow],["Days to harvest or bloom",s.days],["Seeds per packet",s.perPacket],["Best USDA zones",s.zones],["Growing tips",s.tips]].filter(f=>f[1]);
+  let host = ""; try { host = s.link ? new URL(s.link).hostname.replace(/^www\./,"") : ""; } catch(e){}
+  let action;
+  const have = inBasket(s.id);
+  const others = s.inBaskets || 0;
+  const goBasket = () => h("button",{class:"btn ghost",type:"button",onclick:()=>{closeDialog(); S.tab="basket"; render(); window.scrollTo({top:0});}},`View basket (${basketCount()})`);
+  if (a > 0){
+    const max = Math.min(a - have, S.data.maxPer - have, pickupLeft());
+    let why = "";
+    if (max <= 0) why = have >= Math.min(a, S.data.maxPer) ? `You have all ${have} you can take in your basket.`
+      : `Your basket is at the limit of ${pickupLimit()} packets per pickup${heldOnDevice() ? `, counting ${heldOnDevice()} already on order` : ""}.`;
+    const qty = max > 0 ? h("select",{"aria-label":"Packets to add"}, Array.from({length:max},(_,i)=>h("option",{value:i+1},plural(i+1,"packet")))) : null;
+    action = h("div",{},
+      max > 0 ? h("div",{class:"reserve-box"}, qty, h("button",{class:"btn",type:"button",onclick:async e=>{ e.target.disabled = true; await addToBasket(s, Number(qty.value)); if (S.dlg && S.dlg.id === s.id) renderSeedDialog(s.id); }},"Add to basket"),
+        basketCount() ? goBasket() : null)
+        : h("div",{}, h("p",{class:"notice"}, why), h("div",{class:"reserve-box"}, goBasket())),
+      have && max > 0 ? h("p",{style:"color:var(--muted);font-size:.9rem;margin:8px 0 0"}, `${plural(have,"packet")} already in your basket.`) : null);
+  } else {
+    const iAsked = openReq && askedIds().includes(openReq.id);
+    action = h("div",{},
+      h("p",{class:"notice"}, openReq ? `None left. ${people(openReq.count)} asked for more.` : "None left right now."),
+      h("div",{class:"reserve-box"},
+        iAsked ? h("span",{class:"status open"},"You've requested this")
+          : h("button",{class:"btn",type:"button",onclick:()=> openReq ? plusOneFlow(openReq) : openPostForm({type:"want", title:[s.name,s.variety].filter(Boolean).join(" "), category:s.category, seedId:s.id})}, "Request this seed")));
+  }
+  body.replaceChildren(h("div",{},
+    artEl(s,"big"),
+    h("div",{class:"dlg-head"},
+      h("div",{}, h("span",{class:"tag "+cat.cls},cat.one), h("span",{style:"color:var(--muted)"}, s.code||""),
+        h("h2",{},s.name), s.variety ? h("p",{class:"variety"},s.variety) : null),
+      h("div",{style:"display:flex;gap:6px;align-items:flex-start"},
+        S.admin ? h("button",{class:"edit-link",type:"button",onclick:()=>openSeedEditor(adminSeed(s.id)||s)},"Edit") : null,
+        closeBtn())),
+    S.admin && adminInfo(s) ? h("p",{class:"admin-line",style:"margin:6px 0 0"}, adminInfo(s)) : null,
+    s.description ? h("p",{style:"margin:14px 0 0"}, s.description) : null,
+    facts.length ? h("dl",{class:"facts"}, facts.map(([k,v]) => [h("dt",{},k), h("dd",{},v)])) : null,
+    s.local ? h("div",{class:"local"}, h("h3",{},"Growing in the Raleigh area (Zone 8a)"), h("p",{}, s.local)) : null,
+    iconRow(s, true) ? h("p",{style:"margin:0 0 6px"}, iconRow(s, true)) : null,
+    host ? h("p",{style:"margin:0 0 6px"}, h("a",{href:s.link,target:"_blank",rel:"noopener noreferrer"}, `More about ${s.name} on ${host}`)) : null,
+    h("p",{style:"margin:10px 0 0;font-weight:700",class:a?"":"avail out"}, a ? plural(a,"packet")+" available" : others ? "All in other people's baskets right now" : "Out of stock",
+      a && others ? h("span",{class:"in-baskets"}, ` · ${others} in someone's basket`) : null),
+    !a && others ? h("p",{class:"set-hint",style:"margin:2px 0 0"}, `Baskets are held for ${holdLabel(S.data.holdMinutes||60)}. If nobody checks out, they go back to the vault.`) : null,
+    (() => { const n = mine.reduce((x,c)=>x+(c.qty||1),0) + S.orders.filter(activeOrder).reduce((x,o)=>x+o.items.filter(i=>i.code===s.id).reduce((y,i)=>y+i.qty,0),0);
+      return n ? h("p",{class:"notice"},`You have ${plural(n,"packet")} of this on order.`) : null; })(),
+    action));
+}
+
+/* Reserve */
+function accessField(){
+  if (!S.data.needsCode) return null;
+  return h("input",{name:"access",required:true,autocomplete:"off",value:LS.get("access","")});
+}
+/* Basket and checkout */
+function renderBasket(v){
+  const sec = h("section",{class:"block"}, h("h2",{},"Your basket"));
+  v.append(sec);
+  if (!S.basket.length){
+    sec.append(h("div",{class:"empty"}, h("p",{},"Your basket is empty. Open any seed and choose Add to basket."),
+      h("button",{class:"btn",type:"button",onclick:()=>{S.tab="browse";render();}},"Browse seeds")));
+    return;
+  }
+  let problems = 0;
+  const rows = S.basket.map(i => {
+    const s = seedById(i.seedId);
+    if (!s || s.available <= 0){
+      problems++;
+      return h("div",{class:"row"}, h("div",{class:"main"}, h("div",{class:"title"}, s ? s.name : i.seedId), h("div",{class:"meta",style:"color:var(--warn)"},"No longer available")),
+        h("div",{class:"actions"}, h("button",{class:"btn quiet small",type:"button",onclick:()=>{S.basket=S.basket.filter(x=>x!==i);saveBasket();render();syncHolds();}},"Remove")));
+    }
+    const cap = Math.min(s.available, S.data.maxPer);
+    if (i.qty > cap) problems++;
+    const sel = h("select",{"aria-label":"Packets of "+s.name,onchange:e=>{i.qty=Number(e.target.value);saveBasket();render();syncHolds();}},
+      Array.from({length:Math.max(cap,i.qty)},(_,k)=>h("option",{value:k+1,selected:k+1===i.qty,disabled:k+1>cap},plural(k+1,"packet"))));
+    return h("div",{class:"row"}, artEl(s,"thumb"),
+      h("div",{class:"main"}, h("div",{class:"title"}, h("span",{class:"tag "+CATS[s.category].cls},CATS[s.category].one), [s.name,s.variety].filter(Boolean).join(" ")),
+        i.qty > cap ? h("div",{class:"meta",style:"color:var(--warn)"},`Only ${cap} available now`)
+          : h("div",{class:"meta"}, s.code, i.until ? [" · ", h("span",{class:"hold-left","data-until":i.until}, "Held for " + leftLabel(i.until))] : null)),
+      h("div",{class:"actions"}, sel, h("button",{class:"btn quiet small",type:"button",onclick:()=>{S.basket=S.basket.filter(x=>x!==i);saveBasket();render();syncHolds();}},"Remove")));
+  });
+  const total = basketCount(), held = heldOnDevice(), limit = pickupLimit(), over = total + held > limit;
+  sec.append(h("p",{class:"hint"}, `Seeds in your basket are set aside for you for ${holdLabel(S.data.holdMinutes||60)}. Check out before then, or they go back to the vault for someone else.`),
+    h("div",{class:"list"}, rows),
+    h("p",{class:over?"notice":"hint",style:"margin-top:12px"+(over?";color:var(--warn)":"")},
+      `${plural(total,"packet")} in your basket` + (held ? `, plus ${held} already on order` : "") + `. The limit is ${limit} per pickup.` + (over ? " Remove some to check out." : "")));
+
+  const acct = S.account;
+  const name = h("input",{required:!acct,autocomplete:"name",value:acct ? acct.name : LS.get("name",""),placeholder:"First name and last initial"});
+  const email = h("input",{type:"email",required:!acct,autocomplete:"email",value:acct ? acct.email : LS.get("email",""),placeholder:"you@example.com"});
+  const dept = h("input",{id:"coDept",autocomplete:"organization",value:acct ? acct.department : LS.get("dept",""),maxlength:"80",placeholder:"e.g. PMU"});
+  const notes = h("textarea",{id:"coNotes",maxlength:"1000",placeholder:"A question about a seed, when you'd like to pick up, anything the organizer should know"});
+  const access = accessField();
+  const submit = h("button",{class:"btn",type:"submit",disabled:over||problems>0},"Place order");
+  v.append(h("section",{class:"block"}, h("h2",{},"Check out"),
+    h("p",{class:"hint"},"We'll email you a confirmation now, and again when your seeds are ready for pickup."),
+    acct ? h("p",{class:"acct-line"}, "Ordering as ", h("strong",{}, acct.name), ` (${acct.email}). This order will be saved to your account.`)
+         : h("p",{class:"acct-line"}, "Want to keep your order history on any device? ",
+             h("button",{class:"linkish",type:"button",onclick:()=>openAccount()},"Sign in or create an account"), ". It's optional."),
+    h("form",{class:"stack",style:"max-width:460px",onsubmit:async e=>{
+      e.preventDefault(); busy(submit,true,"Place order");
+      try {
+        await holdSync;
+        const r = await call("placeOrder",{items:S.basket, holdId:holdId(), account:acctToken(), name:name.value, email:email.value, department:dept.value, notes:notes.value, access:access?access.value:""});
+        remember("name", name.value.trim()); remember("email", email.value.trim()); LS.set("dept", dept.value.trim()); if (access) remember("access", access.value.trim());
+        LS.set("orders", [...LS.get("orders",[]), {id:r.id, code:r.code}].slice(-40));
+        S.basket = []; saveBasket();
+        showOrderPlaced(r);
+        await Promise.all([load(true), refreshMine()]);
+      } catch(err){ toast(err.message); busy(submit,false,"Place order"); await load(true); }
+    }},
+      acct ? null : h("label",{},"Your name", name),
+      acct ? null : h("label",{},"Email", email),
+      h("label",{},h("span",{},"Department ",h("span",{class:"opt"},"(optional)")), dept),
+      h("label",{},h("span",{},"Notes or questions ",h("span",{class:"opt"},"(optional)")), notes),
+      access ? h("label",{},"Library access code", access) : null,
+      h("div",{}, submit))));
+}
+function showOrderPlaced(r){
+  S.dlg = {type:"done"};
+  $("#dlgBody").replaceChildren(h("div",{},
+    h("div",{class:"dlg-head"}, h("h2",{},"Order placed"), closeBtn()),
+    h("p",{style:"margin:12px 0 0"}, `Your order `, h("strong",{},r.id), ` for ${plural(r.packets,"packet")} is in.`),
+    h("p",{class:"notice"}, "We sent you a confirmation email. You'll get another one when your seeds are ready for pickup."),
+    h("div",{class:"form-actions"}, h("div",{class:"right"},
+      h("button",{class:"btn quiet",type:"button",onclick:()=>{closeDialog();S.tab="mine";render();}},"See my orders"),
+      h("button",{class:"btn",type:"button",onclick:()=>{closeDialog();S.tab="browse";render();}},"Done")))));
+  showDialog();
+}
+function orderCard(o, actions, admin){
+  return h("div",{class:"order"},
+    h("div",{class:"order-head"},
+      h("div",{}, h("span",{class:"order-id"}, o.id), " ", h("span",{class:"status "+statusClass(o.status)}, o.status)),
+      h("span",{class:"meta"}, "Placed " + ago(o.placedAt))),
+    admin ? h("div",{class:"meta",style:"margin:2px 0 6px"}, o.name, o.department ? ", " + o.department : "", " · ", h("span",{class:"sel"}, o.email)) : null,
+    h("ul",{class:"order-items"}, o.items.map(i => h("li",{}, `${i.qty} × ${i.seed}`, h("span",{class:"meta"}, " " + i.code)))),
+    o.notes ? h("div",{class:"order-q"}, h("div",{class:"order-q-label"}, admin ? `${o.name.split(" ")[0] || "They"} wrote` : "Your note"), h("p",{}, o.notes)) : null,
+    o.note ? h("p",{class:"meta",style:"margin:6px 0 0"}, (admin ? "Pickup note: " : "From the organizer: ") + o.note) : null,
+    o.status === OS.READY && o.pickupBy ? h("p",{class:"pickup-by"+(new Date(o.pickupBy) < new Date() ? " late" : "")},
+      (admin ? "Pickup by " : "Please pick up by ") + new Date(o.pickupBy).toLocaleDateString([], {weekday:"short", month:"short", day:"numeric"}) +
+      (admin ? "" : ". After that, the packets go back to the vault.")) : null,
+    h("div",{class:"actions",style:"margin-top:10px"}, ...(actions||[]),
+      o.items.length ? h("button",{class:"btn ghost small",type:"button",title:"Printable 8.5 × 11 sheet, four cards per page",onclick:e=>plantCards(o, e.currentTarget)},"Plant cards (PDF)") : null));
+}
+function confirmBtn(label, confirmLabel, cls, fn){
+  let armed = false;
+  const b = h("button",{class:cls,type:"button",onclick:async()=>{
+    if (!armed){ armed = true; b.textContent = confirmLabel; setTimeout(()=>{ armed=false; b.textContent=label; }, 4000); return; }
+    b.disabled = true; await fn(); b.disabled = false;
+  }}, label);
+  return b;
+}
+async function cancelMine(o){
+  try { await call("cancelMyOrder",{id:o.id, code:o.code, account:acctToken()}); toast(`Order ${o.id} cancelled.`); }
+  catch(e){ toast(e.message); }
+  await Promise.all([load(true), refreshMine()]);
+}
+
+/* ---------- accounts (optional): sign in with a code sent by email ---------- */
+function acctToken(){ return LS.get("acctToken", ""); }
+function signOutLocal(){ LS.set("acctToken", ""); S.account = null; }
+async function signOut(){
+  const t = acctToken(); signOutLocal();
+  try { await call("accountSignOut", {token:t}); } catch(e){}
+  toast("Signed out."); await refreshMine(); render();
+}
+function accountPanel(){
+  const a = S.account;
+  if (!a) return h("section",{class:"acct-panel"},
+    h("div",{}, h("strong",{},"Keep your orders on any device"),
+      h("p",{}, "Create a free account with your email to see all your past orders and print plant cards anytime. No password. We email you a sign-in code.")),
+    h("button",{class:"btn",type:"button",onclick:()=>openAccount()},"Sign in or create account"));
+  if (S.editProfile){
+    const nm = h("input",{id:"apName",value:a.name,maxlength:"60",required:true}), dp = h("input",{id:"apDept",value:a.department,maxlength:"80"});
+    const save = h("button",{class:"btn small",type:"submit"},"Save");
+    return h("section",{class:"acct-panel"}, h("form",{class:"acct-edit",onsubmit:async e=>{
+      e.preventDefault(); busy(save,true,"Save");
+      try { const r = await call("accountUpdate",{token:acctToken(), name:nm.value, department:dp.value}); S.account = r.account; S.editProfile = false; toast("Profile saved."); render(); }
+      catch(err){ toast(err.message.replace(/^ACCOUNT:\s*/,"")); busy(save,false,"Save"); }
+    }}, h("label",{for:"apName"},"Name", nm), h("label",{for:"apDept"},"Department", dp),
+       h("div",{class:"actions"}, save, h("button",{class:"btn quiet small",type:"button",onclick:()=>{S.editProfile=false;render();}},"Cancel"))));
+  }
+  return h("section",{class:"acct-panel signed"},
+    h("div",{}, h("strong",{}, a.name), a.department ? h("span",{class:"opt"}, " · " + a.department) : null, h("div",{class:"opt"}, a.email)),
+    h("div",{class:"actions"},
+      h("button",{class:"btn quiet small",type:"button",onclick:()=>{S.editProfile=true;render();}},"Edit profile"),
+      h("button",{class:"btn quiet small",type:"button",onclick:signOut},"Sign out")));
+}
+function openAccount(){
+  S.dlg = {type:"form"};
+  const email = h("input",{id:"acEmail",type:"email",required:true,autocomplete:"email",value:LS.get("email","")});
+  const next = h("button",{class:"btn",type:"submit"},"Email me a code");
+  $("#dlgBody").replaceChildren(h("div",{},
+    h("div",{class:"dlg-head"}, h("h2",{},"Sign in"), closeBtn()),
+    h("p",{style:"color:var(--muted)"},"Use the email you order with. We'll send a 6-digit code. If you're new, this creates your account."),
+    h("form",{class:"stack",onsubmit:async e=>{
+      e.preventDefault(); busy(next,true,"Email me a code");
+      try { const r = await call("accountStart",{email:email.value}); codeStep(email.value.trim(), r.isNew); }
+      catch(err){ toast(err.message); busy(next,false,"Email me a code"); }
+    }}, h("label",{for:"acEmail"},"Email", email), h("div",{class:"form-actions"}, h("div",{class:"right"}, next)))));
+  showDialog(); email.focus();
+}
+function codeStep(addr, isNew){
+  const code = h("input",{id:"acCode",inputmode:"numeric",autocomplete:"one-time-code",maxlength:"6",required:true,pattern:"[0-9]{6}",placeholder:"123456",class:"code-in"});
+  const name = isNew ? h("input",{id:"acName",autocomplete:"name",maxlength:"60",required:true,value:LS.get("name","")}) : null;
+  const dept = isNew ? h("input",{id:"acDept",autocomplete:"organization",maxlength:"80",value:LS.get("dept","")}) : null;
+  const go = h("button",{class:"btn",type:"submit"}, isNew ? "Create account" : "Sign in");
+  $("#dlgBody").replaceChildren(h("div",{},
+    h("div",{class:"dlg-head"}, h("h2",{}, isNew ? "Create your account" : "Enter your code"), closeBtn()),
+    h("p",{style:"color:var(--muted)"}, `We sent a code to ${addr}. It works for 15 minutes.`),
+    h("form",{class:"stack",onsubmit:async e=>{
+      e.preventDefault(); busy(go,true,go.textContent);
+      try {
+        const r = await call("accountVerify",{email:addr, code:code.value, name:name?name.value:"", department:dept?dept.value:""});
+        LS.set("acctToken", r.token); S.account = r.account; remember("email", addr);
+        closeDialog(); toast(isNew ? `Welcome, ${r.account.name}! Your orders will be saved to your account.` : `Signed in as ${r.account.name}.`);
+        await refreshMine(); render();
+      } catch(err){ toast(err.message); busy(go,false,isNew ? "Create account" : "Sign in"); }
+    }},
+      h("label",{for:"acCode"},"6-digit code", code),
+      name ? h("label",{for:"acName"},"Your name", name) : null,
+      dept ? h("label",{for:"acDept"}, h("span",{},"Department",h("span",{class:"opt"}," (optional)")), dept) : null,
+      h("div",{class:"form-actions"}, h("button",{class:"btn quiet",type:"button",onclick:openAccount},"Use a different email"), h("div",{class:"right"}, go)))));
+  showDialog(); code.focus();
+}
+
+/* ---------- plant cards: 8.5 × 11 in. PDF, four 4.25 × 5.5 in. cards per page ---------- */
+let jsPdfLoading = null;
+function loadJsPdf(){
+  if (window.jspdf) return Promise.resolve(window.jspdf);
+  return jsPdfLoading || (jsPdfLoading = new Promise((res, rej) => {
+    const s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
+    s.onload = () => res(window.jspdf); s.onerror = () => { jsPdfLoading = null; rej(new Error("Couldn't load the PDF maker. Check your connection and try again.")); };
+    document.head.append(s);
+  }));
+}
+function svgImage(seed, w, hgt){
+  const defs = document.querySelector("svg defs").innerHTML;
+  const svg = artSVG(seed).replace("<svg ", `<svg width="${w}" height="${hgt}" `).replace(/(<svg[^>]*>)/, `$1<defs>${defs}</defs>`);
+  return new Promise((res) => { const img = new Image(); img.onload = () => res(img); img.onerror = () => res(null);
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); });
+}
+function wrapLines(ctx, text, maxW){
+  const out = [];
+  String(text||"").split(/\n+/).forEach(par => {
+    let line = "";
+    par.split(/\s+/).filter(Boolean).forEach(w => { const t = line ? line + " " + w : w; if (ctx.measureText(t).width > maxW && line){ out.push(line); line = w; } else line = t; });
+    if (line) out.push(line);
+  });
+  return out;
+}
+const CARD_INK = {VEGE:"#3C6E3A", HERB:"#6A4E8C", FLOW:"#A8740C"}, CARD_TINT = {VEGE:"#E4EEDD", HERB:"#ECE5F3", FLOW:"#F6EBCF"};
+async function drawCard(ctx, x0, y0, W, H, seed, order){
+  const pad = 46, cat = seed.category || "VEGE", ink = CARD_INK[cat] || "#3C6E3A";
+  ctx.save(); ctx.translate(x0, y0);
+  ctx.fillStyle = "#FFFFFF"; ctx.fillRect(0, 0, W, H);
+  // picture band
+  const artH = 380;
+  ctx.fillStyle = "#FBF8EF"; ctx.fillRect(pad, pad, W - pad*2, artH);
+  const img = await svgImage(seed, (W - pad*2), artH);
+  if (img) ctx.drawImage(img, pad, pad, W - pad*2, artH);
+  ctx.strokeStyle = "#D9D3C2"; ctx.lineWidth = 2; ctx.strokeRect(pad, pad, W - pad*2, artH);
+  let y = pad + artH + 50;
+  ctx.fillStyle = ink; ctx.font = "700 22px 'Alegreya Sans', sans-serif";
+  ctx.fillText(((CATS[cat]||CATS.VEGE).one + "  ·  " + (seed.code||"")).toUpperCase(), pad, y);
+  y += 58; ctx.fillStyle = "#1E2620"; ctx.font = "700 60px Alegreya, Georgia, serif";
+  wrapLines(ctx, seed.name, W - pad*2).slice(0,2).forEach(l => { ctx.fillText(l, pad, y); y += 62; });
+  if (seed.variety){ y -= 10; ctx.font = "italic 500 36px Alegreya, Georgia, serif"; ctx.fillStyle = "#5B675D"; ctx.fillText(seed.variety, pad, y); y += 46; }
+  // body: facts, local notes, tips; shrink to fit
+  const facts = [["Sun", seed.sun], ["Sow", seed.sow], ["Harvest or bloom", seed.days && /^\d|about/i.test(seed.days) ? seed.days + (/\bdays?\b/i.test(seed.days) ? "" : " days") : seed.days], ["Zones", seed.zones], ["Seeds per packet", seedCount(seed) || seed.perPacket]].filter(f => f[1]);
+  const blocks = [];
+  if (seed.local) blocks.push(["Growing around Raleigh (Zone 8a)", seed.local]);
+  if (seed.tips) blocks.push(["Tips", seed.tips]);
+  if (!blocks.length && seed.description) blocks.push(["About", seed.description]);
+  const bottom = H - pad - 44, labelW = 190;
+  let size = 25, plan = null;
+  for (; size >= 15; size--){
+    ctx.font = `400 ${size}px 'Alegreya Sans', sans-serif`;
+    const lh = Math.round(size * 1.3); let need = 0; const fl = [], bl = [];
+    facts.forEach(([k,v]) => { const ls = wrapLines(ctx, v, W - pad*2 - labelW); fl.push([k, ls]); need += ls.length * lh + 6; });
+    need += 16;
+    blocks.forEach(([k,v]) => { const ls = wrapLines(ctx, v, W - pad*2); bl.push([k, ls]); need += lh + 4 + ls.length * lh + 12; });
+    plan = {lh, fl, bl};
+    if (y + need <= bottom) break;
+  }
+  const lh = plan.lh;
+  ctx.strokeStyle = "#CDD4C4"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(pad, y - 18); ctx.lineTo(W - pad, y - 18); ctx.stroke();
+  y += 10;
+  plan.fl.forEach(([k, ls]) => {
+    if (y > bottom) return;
+    ctx.font = `700 ${Math.max(size-3,14)}px 'Alegreya Sans', sans-serif`; ctx.fillStyle = "#5B675D"; ctx.fillText(k, pad, y);
+    ctx.font = `400 ${size}px 'Alegreya Sans', sans-serif`; ctx.fillStyle = "#1E2620";
+    ls.forEach(l => { if (y <= bottom){ ctx.fillText(l, pad + labelW, y); } y += lh; }); y += 6;
+  });
+  y += 16;
+  plan.bl.forEach(([k, ls]) => {
+    if (y > bottom) return;
+    ctx.font = `700 ${size}px 'Alegreya Sans', sans-serif`; ctx.fillStyle = ink; ctx.fillText(k, pad, y); y += lh + 4;
+    ctx.font = `400 ${size}px 'Alegreya Sans', sans-serif`; ctx.fillStyle = "#1E2620";
+    ls.forEach((l, i) => { if (y > bottom) return; const last = y + lh > bottom && i < ls.length - 1; ctx.fillText(last ? l.replace(/\s*\S*$/, " …") : l, pad, y); y += lh; });
+    y += 12;
+  });
+  // footer
+  ctx.fillStyle = "#8A948B"; ctx.font = "400 19px 'Alegreya Sans', sans-serif";
+  ctx.fillText(`${S.data.name}${order ? "  ·  Order " + order.id : ""}`, pad, H - pad + 4);
+  const tags = ICONS.filter(i => seed[i.key]).map(i => i.label);
+  if (tags.length){ ctx.textAlign = "right"; ctx.fillText(tags.join("  ·  "), W - pad, H - pad + 4); ctx.textAlign = "left"; }
+  ctx.restore();
+}
+async function plantCards(order, btn){
+  const label = btn ? btn.textContent : "";
+  if (btn){ btn.disabled = true; btn.textContent = "Making cards…"; }
+  try {
+    const seen = new Set(), seeds = [];
+    order.items.forEach(i => { if (seen.has(i.code)) return; seen.add(i.code);
+      seeds.push(seedById(i.code) || {id:i.code, code:i.code, name:i.seed, category:(i.code||"").slice(0,4)}); });
+    const [lib] = await Promise.all([loadJsPdf(), document.fonts ? Promise.all([
+      document.fonts.load("700 60px Alegreya"), document.fonts.load("italic 500 36px Alegreya"),
+      document.fonts.load("400 24px 'Alegreya Sans'"), document.fonts.load("700 24px 'Alegreya Sans'")]).catch(()=>{}) : null]);
+    const DPI = 200, PW = 8.5*DPI, PH = 11*DPI, CW = PW/2, CH = PH/2;
+    const pdf = new lib.jsPDF({orientation:"portrait", unit:"in", format:"letter"});
+    for (let p = 0; p < seeds.length; p += 4){
+      const cv = document.createElement("canvas"); cv.width = PW; cv.height = PH;
+      const ctx = cv.getContext("2d"); ctx.fillStyle = "#FFFFFF"; ctx.fillRect(0, 0, PW, PH);
+      for (let k = 0; k < 4 && p + k < seeds.length; k++) await drawCard(ctx, (k%2)*CW, Math.floor(k/2)*CH, CW, CH, seeds[p+k], order);
+      ctx.strokeStyle = "#B8B8B8"; ctx.lineWidth = 2; ctx.setLineDash([14, 12]);                // cut lines
+      ctx.beginPath(); ctx.moveTo(CW, 0); ctx.lineTo(CW, PH); ctx.moveTo(0, CH); ctx.lineTo(PW, CH); ctx.stroke(); ctx.setLineDash([]);
+      if (p) pdf.addPage("letter", "portrait");
+      pdf.addImage(cv.toDataURL("image/jpeg", 0.9), "JPEG", 0, 0, 8.5, 11);
+    }
+    await savePdf(pdf, `plant-cards-${order.id}.pdf`);
+  } catch(e){ toast(e.message || "Couldn't make the cards."); }
+  if (btn){ btn.disabled = false; btn.textContent = label; }
+}
+async function savePdf(pdf, filename){
+  const dl = window.claude && typeof window.claude.use === "function" ? await window.claude.use("downloads").catch(()=>null) : null;
+  if (dl){ try { await dl.save({filename, data: pdf.output("blob")}); toast("Plant cards ready."); } catch(e){ if (!e || e.code !== "declined") toast("The download didn't start."); } return; }
+  pdf.save(filename); toast("Plant cards downloaded.");
+}
+
+/* Admin: orders */
+async function loadAdminOrders(){
+  try { S.adminOrders = await adminCall("adminOrders", {}); render(); }
+  catch(e){ if (e.message) toast(e.message); }
+}
+/* Admin portal: orders and settings */
+function renderAdminPortal(v){
+  const pill = n => n ? h("span",{class:"pill"},n) : null;
+  const newCount = (S.adminOrders||[]).filter(o => o.status === OS.NEW).length;
+  const sub = (id,label,n) => h("button",{type:"button",class:"subtab","aria-current":S.adminSection===id?"page":null,
+    onclick:()=>{ S.adminSection = id; if (id === "settings" && !S.adminSettings) loadAdminSettings(); render(); }}, label, pill(n));
+  v.append(h("div",{class:"portal-head"},
+    h("h2",{},"Admin portal"),
+    h("nav",{class:"subtabs","aria-label":"Admin sections"}, sub("orders","Orders",newCount), sub("settings","Settings"))));
+  if (S.adminSection === "settings") renderAdminSettings(v); else renderAdminOrders(v);
+}
+async function loadAdminSettings(){
+  try { S.adminSettings = await adminCall("adminSettings", {}); render(); }
+  catch(e){ if (e.message) toast(e.message); }
+}
+function renderAdminSettings(v){
+  const sec = h("section",{class:"block settings"});
+  v.append(sec);
+  if (!S.adminSettings){ sec.append(h("p",{class:"sub"},"Loading settings…")); return; }
+  const cur = S.adminSettings, d = S.settingsDraft;
+  const dflt = {holdMinutes: String(S.data.holdMinutes||60), pickupDays: String(S.data.pickupDays||14)};
+  const val = k => (k in d ? d[k] : (cur[k] || dflt[k] || ""));
+  const field = (k, label, hint, attrs) => {
+    const el = attrs && attrs.textarea ? h("textarea",{id:"set-"+k, ...attrs, textarea:null}, val(k))
+                                      : h("input",{id:"set-"+k, value:val(k), ...attrs});
+    el.addEventListener("input", () => { d[k] = el.value; });
+    return h("label",{for:"set-"+k}, h("span",{class:"set-label"}, label), el, hint ? h("span",{class:"set-hint"}, hint) : null);
+  };
+  const pw1 = h("input",{id:"set-pw",type:"password",autocomplete:"new-password",value:d.newPassword||""});
+  const pw2 = h("input",{id:"set-pw2",type:"password",autocomplete:"new-password",value:d.newPassword2||""});
+  pw1.addEventListener("input",()=>{ d.newPassword = pw1.value; }); pw2.addEventListener("input",()=>{ d.newPassword2 = pw2.value; });
+  const save = h("button",{class:"btn",type:"submit"},"Save settings");
+  const group = (title, ...kids) => h("fieldset",{class:"set-group"}, h("legend",{}, title), ...kids);
+  sec.append(h("form",{class:"stack",onsubmit:async e=>{
+    e.preventDefault();
+    if ((d.newPassword||"") !== (d.newPassword2||"")){ toast("The two new passwords don't match."); pw2.focus(); return; }
+    busy(save,true,"Save settings");
+    const send = {};
+    ["name","pickupNote","accessCode","notifyEmail","maxPer","maxPerPickup","siteAddress","holdMinutes","pickupDays"].forEach(k => send[k] = val(k));
+    if (d.newPassword) send.newPassword = d.newPassword;
+    try {
+      const r = await adminCall("adminSaveSettings", send);
+      if (r.token){ S.admin = r.token; SS.set("admin", r.token); }
+      delete r.token; S.adminSettings = r; S.settingsDraft = {};
+      toast(send.newPassword ? "Settings saved. The new password is in effect, and other admins will need to sign in again." : "Settings saved.");
+      await load(true);
+    } catch(err){ if (err.message) toast(err.message); busy(save,false,"Save settings"); }
+  }},
+    group("Library",
+      field("name","Library name",null,{required:true,maxlength:"80"}),
+      field("pickupNote","Pickup instructions","Shown on the site and in the ready-for-pickup email.",{maxlength:"300"})),
+    group("Ordering",
+      h("div",{class:"two"},
+        field("maxPerPickup","Packets per pickup","The most one person can have on order at once.",{type:"number",min:"1",max:"100",step:"1",required:true}),
+        field("maxPer","Packets of one seed","The most of a single variety per order.",{type:"number",min:"1",max:"100",step:"1",required:true})),
+      h("div",{class:"two"},
+        field("holdMinutes","Basket hold, in minutes","How long seeds stay in someone's basket before going back to the vault.",{type:"number",min:"5",max:"1440",step:"1",required:true}),
+        field("pickupDays","Pickup window, in days","Counted from when you mark an order ready. Unclaimed orders go back to the vault.",{type:"number",min:"1",max:"90",step:"1",required:true})),
+      field("accessCode","Access code","Leave blank so anyone with the link can order. If set, people enter it once at checkout.",{maxlength:"40",autocomplete:"off"})),
+    group("Notifications",
+      field("notifyEmail","Organizer email","New orders and requests are emailed here.",{type:"email",maxlength:"120"})),
+    group("Website",
+      field("siteAddress","Site address","Your hosted site, starting with https://. Used for the QR sign, email links, and forwarding old links.",{type:"url",maxlength:"300",placeholder:"https://pmu-seed-library.netlify.app"})),
+    group("Admin password",
+      h("p",{class:"set-hint",style:"margin:0"}, cur.hasPassword ? "Leave blank to keep the current password. Changing it signs out every other admin." : "No password is set yet."),
+      h("div",{class:"two"},
+        h("label",{for:"set-pw"}, h("span",{class:"set-label"},"New password"), pw1),
+        h("label",{for:"set-pw2"}, h("span",{class:"set-label"},"Type it again"), pw2))),
+    h("div",{class:"form-actions"},
+      h("button",{class:"btn quiet",type:"button",onclick:()=>{ S.settingsDraft = {}; render(); }},"Discard changes"),
+      h("div",{class:"right"}, save))));
+}
+function renderAdminOrders(v){
+  const sec = h("section",{class:"block"});
+  const chip = (id,label) => h("button",{type:"button",class:"drawer","aria-pressed":String(S.orderFilter===id),onclick:()=>{S.orderFilter=id;render();}},label);
+  sec.append(h("div",{style:"display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-end"},
+    h("div",{}, h("p",{class:"hint",style:"margin:0"},`Marking an order ready emails the person and gives them ${plural(S.data.pickupDays||14,"day")} to pick up. Orders not picked up by then go back to the vault automatically. Marking one picked up takes the packets out of the box count.`)),
+    h("div",{class:"drawers"}, chip("open","Open"), chip("all","All"), h("button",{class:"btn quiet small",type:"button",onclick:loadAdminOrders},"Refresh"))));
+  v.append(sec);
+  if (!S.adminOrders){ sec.append(h("p",{class:"sub"},"Loading orders…")); return; }
+  const list = S.adminOrders.filter(o => S.orderFilter === "all" || activeOrder(o));
+  if (!list.length){ sec.append(h("div",{class:"empty",style:"margin-top:14px"}, h("p",{}, S.orderFilter==="open" ? "No open orders." : "No orders yet."))); return; }
+  const set = async (o, status, note) => {
+    try {
+      const upd = await adminCall("adminSetOrderStatus",{id:o.id, status, note});
+      S.adminOrders = S.adminOrders.map(x => x.id === o.id ? upd : x);
+      toast({ready:`${o.id} is ready. ${o.name} was emailed.`, done:`${o.id} marked picked up.`, cancelled:`${o.id} cancelled. ${o.name} was emailed.`}[status]);
+      render(); load(true); if (S.adminSeeds) loadAdmin();
+    } catch(e){ if (e.message) toast(e.message); }
+  };
+  sec.append(h("div",{class:"orders"}, list.map(o => {
+    const acts = [];
+    if (activeOrder(o)){
+      const note = h("input",{class:"note-in",placeholder: o.status===OS.NEW ? "Optional note for their pickup email" : "Optional note",value:o.note||"",maxlength:"300","aria-label":"Note"});
+      acts.push(note);
+      const first = o.name.split(" ")[0] || "them";
+      if (o.status === OS.NEW) acts.push(confirmBtn("Ready for pickup", `Click again to email ${first}`, "btn small", () => set(o,"ready",note.value)));
+      if (o.status === OS.READY) acts.push(confirmBtn("Picked up", "Click again to confirm", "btn small", () => set(o,"done",note.value)));
+      acts.push(confirmBtn("Cancel order","Click again to cancel","btn quiet small",()=>set(o,"cancelled",note.value)));
+    }
+    return orderCard(o, acts, true);
+  })));
+}
+
+async function updateMine(c, action){
+  try {
+    await call("updateReservation",{id:c.id, code:c.code, action});
+    toast(action === "picked_up" ? "Marked as picked up. Happy growing!" : "Reservation cancelled.");
+  } catch(e){ toast(e.message); }
+  await Promise.all([load(true), refreshMine()]);
+}
+
+/* Community board: new post */
+/* Seed icons, shown on cards, seed pages and plant cards. */
+const ICONS = [
+  {key:"pollinator", icon:"🐝", label:"Pollinator friendly"},
+  {key:"edible", icon:"🥗", label:"Edible"},
+  {key:"drought", icon:"🌵", label:"Drought tolerant"}
+];
+function iconRow(s, withText){
+  const on = ICONS.filter(i => s[i.key]);
+  if (!on.length) return null;
+  return h("span",{class:"icons"+(withText?" with-text":"")}, on.map(i => h("span",{class:"ico",title:i.label,"aria-label":i.label,role:"img"}, i.icon, withText ? h("span",{}, " " + i.label) : null)));
+}
+/* "~80 seeds" from whatever is in Seeds per packet: "80", "8-10", "650 mg (roughly 80 seeds)". */
+function seedCount(s){
+  const t = String(s.perPacket||"");
+  let m = t.match(/(\d[\d,]*)\s*(?:[-–]\s*(\d[\d,]*))?\s*seeds?/i) || (!/\b(mg|g|grams?|oz)\b/i.test(t) && t.match(/^\s*(?:about|approx\.?|approximately|roughly|~)?\s*(\d[\d,]*)\s*(?:[-–]\s*(\d[\d,]*))?\s*$/i));
+  if (!m) return "";
+  return "~" + m[1] + (m[2] ? "–" + m[2] : "") + " seeds";
+}
+const PTYPES = {
+  want:  {label:"Looking for", verb:"Looking for seeds", titleLabel:"What would you like to grow?", titlePh:"e.g. Cherokee Purple tomato", msgPh:"Anything that helps, like a variety you've had luck with"},
+  offer: {label:"Offering", verb:"Offering something", titleLabel:"What are you offering?", titlePh:"e.g. Extra zinnia seeds, tomato seedlings, a bag of leaf mold", msgPh:"How much you have, and how people can get it"},
+  talk:  {label:"Question or tip", verb:"Question or tip", titleLabel:"Topic", titlePh:"e.g. When should I start peppers indoors?", msgPh:"Ask away, or share what's worked for you"}
+};
+function myPosts(){ return LS.get("myPosts", []); }
+function openPostForm(pre){
+  pre = pre||{}; S.dlg = {type:"form"};
+  let type = PTYPES[pre.type] ? pre.type : "want";
+  const title = h("input",{id:"pfTitle",required:true,maxlength:"100",value:pre.title||""});
+  const cat = h("select",{id:"pfCat"}, h("option",{value:""},"Not sure"), CAT_ORDER.map(c=>h("option",{value:c,selected:pre.category===c},CATS[c].one)));
+  const msg = h("textarea",{id:"pfMsg",maxlength:"1500"});
+  const who = h("input",{id:"pfName",autocomplete:"name",maxlength:"60",value:LS.get("name","")});
+  const dept = h("input",{id:"pfDept",autocomplete:"organization",maxlength:"80",value:LS.get("dept","")});
+  const email = h("input",{id:"pfEmail",type:"email",autocomplete:"email",maxlength:"120",value:LS.get("email","")});
+  const access = accessField();
+  const submit = h("button",{class:"btn",type:"submit"},"Post");
+  const tLabel = h("span",{}), catRow = h("label",{for:"pfCat"},"Category", cat), nameLbl = h("span",{});
+  const seg = h("div",{class:"seg",role:"radiogroup","aria-label":"Kind of post"});
+  const paint = () => {
+    const t = PTYPES[type];
+    tLabel.textContent = t.titleLabel; title.placeholder = t.titlePh; msg.placeholder = t.msgPh;
+    catRow.hidden = type === "talk";
+    nameLbl.replaceChildren("Your name", type === "want" ? h("span",{class:"opt"}," (optional)") : null);
+    who.required = type !== "want";
+    seg.replaceChildren(...Object.entries(PTYPES).map(([k,v]) => h("button",{type:"button",role:"radio","aria-checked":String(k===type),class:"seg-btn "+k,onclick:()=>{type=k;paint();}}, v.label)));
+  };
+  paint();
+  const form = h("form",{class:"stack",onsubmit:async e=>{
+    e.preventDefault(); busy(submit,true,"Post");
+    try {
+      const r = await call("requestSeed",{type, title:title.value, category:type==="talk"?"":cat.value, message:msg.value, requester:who.value,
+        department:dept.value, email:email.value, seedId:pre.seedId||"", access:access?access.value:""});
+      if (access) remember("access", access.value.trim()); remember("name", who.value.trim()); remember("email", email.value.trim()); LS.set("dept", dept.value.trim());
+      LS.set("asked", [...askedIds(), r.id].slice(-100));
+      if (r.code) LS.set("myPosts", [...myPosts(), {id:r.id, code:r.code}].slice(-60));
+      toast(r.joined ? "Someone already asked for that, so you were added to their post." : "Posted.");
+      closeDialog(); S.boardOpen = r.id; await load(true);
+    } catch(err){ toast(err.message); busy(submit,false,"Post"); }
+  }},
+    seg,
+    h("label",{for:"pfTitle"}, tLabel, title),
+    catRow,
+    h("label",{for:"pfMsg"}, h("span",{},"Details",h("span",{class:"opt"}," (optional)")), msg),
+    h("div",{class:"two"}, h("label",{for:"pfName"}, nameLbl, who), h("label",{for:"pfDept"}, h("span",{},"Department",h("span",{class:"opt"}," (optional)")), dept)),
+    h("label",{for:"pfEmail"}, h("span",{},"Email",h("span",{class:"opt"}," (optional)")), email,
+      h("span",{class:"set-hint"},"We'll email you when someone replies. Your email isn't shown on the board.")),
+    access ? h("label",{},"Library access code", access) : null,
+    h("div",{class:"form-actions"}, h("div",{class:"right"},
+      h("button",{class:"btn quiet",type:"button",onclick:closeDialog},"Cancel"), submit)));
+  $("#dlgBody").replaceChildren(h("div",{},
+    h("div",{class:"dlg-head"}, h("h2",{},"New post"), closeBtn()),
+    form));
+  showDialog(); title.focus();
+}
+async function plusOneFlow(r){
+  if (S.data.needsCode && !LS.get("access","")){ openAccessPrompt(() => plusOneFlow(r)); return; }
+  try {
+    await call("plusOne",{id:r.id, requester:LS.get("name",""), access:LS.get("access","")});
+    LS.set("asked", [...askedIds(), r.id].slice(-100));
+    toast("Added you to the post.");
+    await load(true);
+  } catch(e){
+    if (/access code/i.test(e.message)){ LS.set("access",""); openAccessPrompt(() => plusOneFlow(r)); }
+    toast(e.message);
+  }
+}
+function openAccessPrompt(then){
+  S.dlg = {type:"form"};
+  const access = h("input",{required:true,autocomplete:"off"});
+  $("#dlgBody").replaceChildren(h("div",{},
+    h("div",{class:"dlg-head"}, h("h2",{},"Access code"), closeBtn()),
+    h("p",{style:"color:var(--muted)"},"Enter the code posted on the seed library sign."),
+    h("form",{class:"stack",onsubmit:e=>{e.preventDefault(); LS.set("access", access.value.trim()); closeDialog(); then();}},
+      h("label",{},"Library access code", access),
+      h("div",{class:"form-actions"}, h("div",{class:"right"}, h("button",{class:"btn",type:"submit"},"Continue"))))));
+  showDialog(); access.focus();
+}
+
+/* My seeds */
+function renderMine(v){
+  const mine = [...S.mine].sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
+  const res = mine.filter(c=>c.status==="Reserved"), past = mine.filter(c=>c.status!=="Reserved");
+  const asked = askedIds();
+  const myReqs = S.data.requests.filter(r => r.type === "want" && asked.includes(r.id));
+  const openOrders = S.orders.filter(activeOrder), pastOrders = S.orders.filter(o => !activeOrder(o));
+  v.append(accountPanel());
+  v.append(h("section",{class:"block"},
+    h("h2",{},"Your orders"),
+    h("p",{class:"hint"}, (S.account ? "Orders saved to your account, plus any placed on this device." : "Orders are remembered on this device.") + " We'll email you when an order is ready for pickup." + (S.data.pickupNote ? " " + S.data.pickupNote : "")),
+    openOrders.length ? h("div",{class:"orders"}, openOrders.map(o => orderCard(o, [confirmBtn("Cancel order","Click again to cancel","btn quiet small",()=>cancelMine(o))])))
+      : h("div",{class:"empty"}, h("p",{},"No open orders on this device."), h("button",{class:"btn",type:"button",onclick:()=>{S.tab="browse";render();}},"Browse seeds"))));
+  if (res.length) v.append(h("section",{class:"block"},
+    h("h2",{},"Earlier reservations"),
+    h("div",{class:"list"}, res.map(c => row(c,[
+      h("button",{class:"btn small",type:"button",onclick:e=>{e.target.disabled=true;updateMine(c,"picked_up");}},"I picked it up"),
+      h("button",{class:"btn quiet small",type:"button",onclick:e=>{e.target.disabled=true;updateMine(c,"cancel");}},"Cancel")])))));
+  if (pastOrders.length) v.append(h("section",{class:"block"}, h("h2",{},"Past orders"), h("div",{class:"orders"}, pastOrders.slice(0,20).map(o => orderCard(o, [])))));
+  if (myReqs.length) v.append(h("section",{class:"block"}, h("h2",{},"Your requests"),
+    h("div",{class:"list"}, myReqs.map(r => h("div",{class:"row"},
+      h("div",{class:"main"}, h("div",{class:"title"}, r.title), h("div",{class:"meta"}, people(r.count)+" asking" + (r.replies.length ? ", " + plural(r.replies.length,"reply").replace("replys","replies") : ""))),
+      h("span",{class:"status "+r.status}, r.status==="open"?"Waiting":r.status==="fulfilled"?"Restocked":"Closed"))))));
+  if (past.length) v.append(h("section",{class:"block"}, h("h2",{},"History"), h("div",{class:"list"}, past.slice(0,30).map(c => row(c,[])))));
+}
+function row(c, actions){
+  const s = seedById(c.seedId); const cat = s && CATS[s.category];
+  const label = c.status === "Picked up" ? "picked_up" : c.status === "Cancelled" ? "cancelled" : "reserved";
+  return h("div",{class:"row"},
+    h("div",{class:"main"},
+      h("div",{class:"title"}, cat ? h("span",{class:"tag "+cat.cls},cat.one) : null, c.seed || (s && s.name) || "Seed"),
+      h("div",{class:"meta"}, plural(c.qty||1,"packet")+", reserved "+ago(c.createdAt))),
+    actions.length ? h("div",{class:"actions"},actions) : h("span",{class:"status "+label},c.status));
+}
+
+/* Community board */
+function renderRequests(v){
+  const f = S.boardFilter || "all", showClosed = !!S.boardClosed;
+  const all = S.data.requests;
+  const counts = {all: all.filter(p => p.status === "open").length};
+  Object.keys(PTYPES).forEach(k => counts[k] = all.filter(p => p.type === k && p.status === "open").length);
+  const chip = (id,label) => h("button",{type:"button",class:"drawer"+(id!=="all"?" pt-"+id:""),"aria-pressed":String(f===id),onclick:()=>{S.boardFilter=id;render();}},label,h("small",{},counts[id]));
+  const list = all.filter(p => (f === "all" || p.type === f) && (showClosed || p.status === "open"))
+    .sort((a,b) => (a.status === "open" ? 0 : 1) - (b.status === "open" ? 0 : 1) || String(lastActivity(b)).localeCompare(String(lastActivity(a))));
+  v.append(h("section",{class:"block"},
+    h("div",{class:"board-head"},
+      h("div",{}, h("h2",{},"Community board"),
+        h("p",{class:"hint",style:"margin:0"},"Ask for seeds you'd like to grow, offer your extras, or swap tips with other gardeners.")),
+      h("button",{class:"btn",type:"button",onclick:()=>openPostForm({type: f === "all" ? "want" : f})},"New post")),
+    h("div",{class:"filters",style:"margin:16px 0 14px"},
+      h("div",{class:"drawers",role:"group","aria-label":"Kind of post"}, chip("all","All"), chip("want","Looking for"), chip("offer","Offering"), chip("talk","Questions and tips")),
+      h("label",{class:"check"}, h("input",{type:"checkbox",checked:showClosed,onchange:e=>{S.boardClosed=e.target.checked;render();}}), "Show closed")),
+    list.length ? h("div",{class:"posts"}, list.map(postCard))
+      : h("div",{class:"empty"}, h("p",{}, f === "offer" ? "Nobody is offering anything right now. Have extras? Share them." : f === "talk" ? "No questions yet. Ask the first one." : "Nothing here yet. Start the conversation."),
+          h("button",{class:"btn ghost",type:"button",onclick:()=>openPostForm({type: f === "all" ? "want" : f})},"New post"))));
+}
+function lastActivity(p){ return p.replies.length ? p.replies[p.replies.length-1].createdAt : p.createdAt; }
+function postCard(p){
+  const t = PTYPES[p.type] || PTYPES.want, cat = CATS[p.category];
+  const open = S.boardOpen === p.id, mine = myPosts().find(x => x.id === p.id), asked = askedIds().includes(p.id);
+  const by = [p.name || "Someone", p.department].filter(Boolean).join(", ");
+  const stateLabel = p.status === "fulfilled" ? "Restocked" : p.status === "closed" ? "Closed" : "";
+  const acts = [];
+  if (p.type === "want" && p.status === "open")
+    acts.push(asked ? h("span",{class:"status open"},"You're in") : h("button",{class:"btn ghost small",type:"button",onclick:e=>{e.target.disabled=true;plusOneFlow(p);}},"I want this too"));
+  acts.push(h("button",{class:"btn quiet small",type:"button","aria-expanded":String(open),onclick:()=>{S.boardOpen = open ? null : p.id; render();}},
+    p.replies.length ? (open ? "Hide replies" : plural(p.replies.length,"reply").replace("replys","replies")) : (p.status === "closed" ? "No replies" : "Reply")));
+  if (mine && p.status === "open") acts.push(confirmBtn(p.type === "want" ? "Close, I'm all set" : "Close post", "Click again to close", "btn quiet small", () => closeMine(p)));
+  if (S.admin) acts.push(...adminRequestActions(p));
+  return h("article",{class:"post pt-"+p.type+(p.status !== "open" ? " is-closed" : "")},
+    h("div",{class:"post-top"},
+      h("span",{class:"ptag pt-"+p.type}, t.label),
+      cat && p.type !== "talk" ? h("span",{class:"tag "+cat.cls}, cat.one) : null,
+      stateLabel ? h("span",{class:"status "+(p.status==="fulfilled"?"fulfilled":"cancelled")}, stateLabel) : null,
+      h("span",{class:"post-when"}, ago(p.createdAt))),
+    h("h3",{class:"post-title"}, p.title),
+    h("div",{class:"post-by"}, by, p.type === "want" && p.count > 1 ? h("span",{}, " · " + people(p.count) + " want this") : null),
+    p.message ? h("p",{class:"post-msg"}, p.message) : null,
+    h("div",{class:"actions post-acts"}, acts),
+    open ? replyThread(p) : null);
+}
+function replyThread(p){
+  const box = h("div",{class:"replies"});
+  p.replies.forEach(r => box.append(h("div",{class:"reply"},
+    h("div",{class:"reply-by"}, [r.name, r.department].filter(Boolean).join(", "), h("span",{class:"post-when"}, " · " + ago(r.createdAt)),
+      S.admin ? confirmBtn("Delete","Click again to delete","edit-link reply-del", async () => {
+        try { await adminCall("adminDeleteReply",{id:r.id}); toast("Reply deleted."); await load(true); } catch(e){ if (e.message) toast(e.message); } }) : null),
+    h("p",{}, r.message))));
+  if (p.status === "closed"){ box.append(h("p",{class:"set-hint",style:"margin:6px 0 0"},"This post is closed to new replies.")); return box; }
+  const msg = h("textarea",{id:"rp-"+p.id,maxlength:"1500",placeholder:"Write a reply",required:true});
+  const who = h("input",{id:"rpn-"+p.id,autocomplete:"name",maxlength:"60",required:true,value:LS.get("name",""),placeholder:"Your name","aria-label":"Your name"});
+  const dept = h("input",{id:"rpd-"+p.id,autocomplete:"organization",maxlength:"80",value:LS.get("dept",""),placeholder:"Department (optional)","aria-label":"Department"});
+  const access = accessField();
+  const send = h("button",{class:"btn small",type:"submit"},"Send reply");
+  box.append(h("form",{class:"reply-form",onsubmit:async e=>{
+    e.preventDefault(); busy(send,true,"Send reply");
+    try {
+      await call("replyToPost",{postId:p.id, name:who.value, department:dept.value, message:msg.value, email:LS.get("email",""), access:access?access.value:""});
+      remember("name", who.value.trim()); LS.set("dept", dept.value.trim()); if (access) remember("access", access.value.trim());
+      toast("Reply posted."); await load(true);
+    } catch(err){ toast(err.message); busy(send,false,"Send reply"); }
+  }}, msg, h("div",{class:"reply-row"}, who, dept, access, send)));
+  return box;
+}
+async function closeMine(p){
+  const m = myPosts().find(x => x.id === p.id);
+  try { await call("closeMyPost",{id:p.id, code:m && m.code, got:p.type === "want"}); toast("Post closed."); }
+  catch(e){ toast(e.message); }
+  await load(true);
+}
+
+/* ---------- admin mode ---------- */
+const SS = {
+  get(k){ try { return sessionStorage.getItem("seedlib." + k); } catch(e){ return null; } },
+  set(k, v){ try { v == null ? sessionStorage.removeItem("seedlib." + k) : sessionStorage.setItem("seedlib." + k, v); } catch(e){} }
+};
+async function adminCall(fn, arg){
+  try { return await call(fn, {...arg, token:S.admin}); }
+  catch(e){
+    if (/^SESSION:/.test(e.message)){ adminOff(true); toast(e.message.replace(/^SESSION:\s*/,"")); throw new Error(""); }
+    throw e;
+  }
+}
+function adminSeed(id){ return (S.adminSeeds||[]).find(x => x.code === id); }
+function adminInfo(s){
+  if (!S.admin) return "";
+  const a = adminSeed(s.id); if (!a) return "";
+  return `${a.inBox} in box, ${a.reserved} reserved`;
+}
+async function loadAdmin(){
+  loadAdminOrders();
+  try { S.adminSeeds = await adminCall("adminSeeds", {}); render(); }
+  catch(e){ if (e.message) toast(e.message); }
+}
+async function refreshAll(){ await Promise.all([load(true), S.admin ? loadAdmin() : null]); }
+function adminOff(silent){
+  const t = S.admin; S.admin = null; S.adminSeeds = null; S.adminOrders = null; S.adminSettings = null; S.settingsDraft = {}; S.editHeader = false; SS.set("admin", null);
+  if (t && !silent) call("adminLogout", t).catch(()=>{});
+  if (S.dlg && S.dlg.type === "edit") closeDialog();
+  render();
+  if (!silent) toast("Admin mode is off.");
+}
+function renderAdminChrome(){
+  const t = $("#adminToggle"); t.setAttribute("aria-checked", String(!!S.admin));
+  const bar = $("#adminBar");
+  if (!S.admin){ bar.hidden = true; bar.replaceChildren(); return; }
+  bar.hidden = false;
+  bar.replaceChildren(h("span",{}, h("strong",{},"Admin mode is on."), " Use the Edit and Add buttons to change the library."),
+    h("button",{class:"btn quiet small",type:"button",onclick:()=>adminOff()},"Turn off"));
+}
+$("#adminToggle").addEventListener("click", () => { if (S.admin) adminOff(); else openLogin(); });
+function openLogin(){
+  S.dlg = {type:"form"};
+  const pw = h("input",{type:"password",required:true,autocomplete:"current-password"});
+  const submit = h("button",{class:"btn",type:"submit"},"Turn on");
+  $("#dlgBody").replaceChildren(h("div",{},
+    h("div",{class:"dlg-head"}, h("h2",{},"Turn on admin mode"), closeBtn()),
+    h("p",{style:"color:var(--muted)"},"Enter the organizer password to add and edit seeds."),
+    h("form",{class:"stack",onsubmit:async e=>{
+      e.preventDefault(); busy(submit,true,"Turn on");
+      try {
+        const r = await call("adminLogin", pw.value);
+        S.admin = r.token; SS.set("admin", r.token);
+        closeDialog(); render(); loadAdmin(); toast("Admin mode is on.");
+      } catch(err){ toast(err.message); busy(submit,false,"Turn on"); pw.select(); }
+    }},
+      h("label",{},"Password", pw),
+      h("div",{class:"form-actions"}, h("div",{class:"right"},
+        h("button",{class:"btn quiet",type:"button",onclick:closeDialog},"Cancel"), submit)))));
+  showDialog(); pw.focus();
+}
+
+/* Header: library name and pickup note */
+function renderHeader(){
+  const d = S.data, box = $("#headText");
+  if (S.admin && S.editHeader){
+    if (box.querySelector(".head-edit")) return;         // keep what's being typed
+    const name = h("input",{class:"h1",value:d.name,maxlength:"80","aria-label":"Library name"});
+    const note = h("input",{value:d.pickupNote||"",maxlength:"300","aria-label":"Pickup instructions",placeholder:"Pickup instructions"});
+    const save = h("button",{class:"btn small",type:"button",onclick:async()=>{
+      busy(save,true,"Save");
+      try {
+        const r = await adminCall("adminSaveSettings",{name:name.value, pickupNote:note.value});
+        S.data.name = r.name; S.data.pickupNote = r.pickupNote; S.editHeader = false; box.replaceChildren(); render(); toast("Saved.");
+      } catch(e){ if (e.message) toast(e.message); busy(save,false,"Save"); }
+    }},"Save");
+    box.replaceChildren(h("div",{class:"head-edit"}, name, note,
+      h("div",{class:"actions"}, save, h("button",{class:"btn quiet small",type:"button",onclick:()=>{S.editHeader=false; box.replaceChildren(); render();}},"Cancel"))));
+    name.focus();
+    return;
+  }
+  box.replaceChildren(
+    h("h1",{id:"libName"}, d.name),
+    h("p",{class:"sub",id:"libNote"}, d.pickupNote || "Take a few seeds, grow something, bring some back."),
+    ...(S.admin ? [h("button",{class:"edit-link",type:"button",style:"margin-top:8px",onclick:()=>{S.editHeader=true; render();}},"Edit name and pickup note")] : []));
+}
+
+/* Requests */
+function adminRequestActions(r){
+  const hasSeed = r.seedId && seedById(r.seedId);
+  const setStatus = async (status, btn) => {
+    btn.disabled = true;
+    try { await adminCall("adminSetRequestStatus",{id:r.id, status});
+      toast({Restocked:"Marked restocked.", Closed:"Post closed.", Open:"Post reopened."}[status]); await load(true); }
+    catch(e){ if (e.message) toast(e.message); btn.disabled = false; }
+  };
+  const del = confirmBtn("Delete post","Click again to delete","edit-link", async () => {
+    try { await adminCall("adminDeletePost",{id:r.id}); toast("Post deleted."); await load(true); } catch(e){ if (e.message) toast(e.message); } });
+  if (r.status !== "open") return [h("button",{class:"edit-link",type:"button",onclick:e=>setStatus("Open", e.target)},"Reopen"), del];
+  return [
+    r.type === "want" && !hasSeed ? h("button",{class:"edit-link",type:"button",onclick:()=>openSeedEditor(null,{name:r.title, category:r.category||"VEGE"})},"Add as seed") : null,
+    r.type === "want" ? h("button",{class:"edit-link",type:"button",onclick:e=>setStatus("Restocked", e.target)},"Mark restocked")
+                      : h("button",{class:"edit-link",type:"button",onclick:e=>setStatus("Closed", e.target)},"Close"),
+    del
+  ].filter(Boolean);
+}
+
+/* Seed editor: the seed page with its fields unlocked */
+function nextCode(cat){
+  const nums = (S.adminSeeds||S.data.seeds).filter(s=>s.category===cat).map(s=>parseInt(String(s.code||"").split("-")[1],10)).filter(n=>!isNaN(n));
+  return cat + "-" + String((nums.length?Math.max(...nums):0)+1).padStart(3,"0");
+}
+function openSeedEditor(seed, pre){
+  const isNew = !seed;
+  seed = seed || {category:(pre&&pre.category)||"VEGE", name:(pre&&pre.name)||"", inBox:1};
+  S.dlg = {type:"edit"};
+  const f = {};
+  const inp = (k, attrs) => (f[k] = h("input",{value:seed[k] ?? "", ...attrs}));
+  const ta = (k, attrs) => (f[k] = h("textarea",{...attrs}, seed[k]||""));
+  const cat = h("select",{"aria-label":"Category"}, CAT_ORDER.map(c=>h("option",{value:c,selected:seed.category===c},CATS[c].one)));
+  const code = h("input",{value: isNew ? nextCode(seed.category) : seed.code, readonly:!isNew, maxlength:"20","aria-label":"Code",
+    title: isNew ? "Letters, numbers and dashes" : "Codes stay the same so reservations still match", style:"max-width:140px"});
+  inp("name",{class:"ed-name",required:true,maxlength:"60",placeholder:"Plant","aria-label":"Plant"});
+  inp("variety",{class:"ed-variety",maxlength:"60",placeholder:"Variety","aria-label":"Variety"});
+  ta("description",{placeholder:"What makes it worth growing","aria-label":"Description"});
+  inp("sun",{placeholder:"Full sun"}); inp("sow",{placeholder:"After last frost, mid-April to June"});
+  inp("days",{placeholder:"60–70"}); inp("perPacket",{placeholder:"About 25",maxlength:"40"});
+  inp("zones",{placeholder:"Annual in zones 3–11",maxlength:"80"});
+  ta("tips",{placeholder:"Anything that helps it thrive"});
+  ta("local",{placeholder:"When to sow and what to watch for around Raleigh","aria-label":"Growing in the Raleigh area"});
+  inp("link",{type:"url",placeholder:"https://www.almanac.com/…",maxlength:"500","aria-label":"More info link"});
+  const inBox = h("input",{type:"number",min:"0",step:"1",value:String(seed.inBox ?? 0),style:"max-width:110px","aria-label":"Packets in box"});
+  const bee = h("input",{type:"checkbox",checked:!!seed.pollinator});
+  const edible = h("input",{type:"checkbox",checked:!!seed.edible}), drought = h("input",{type:"checkbox",checked:!!seed.drought});
+  const artSel = h("select",{"aria-label":"Picture"}, h("option",{value:""},"Automatic, based on the name"),
+    pictureOptions().map(([k,label]) => h("option",{value:k,selected:seed.art===k},label)));
+  const art = h("div",{class:"art big","aria-hidden":"true"});
+  const upd = () => { art.innerHTML = artSVG({id:seed.id||code.value, category:cat.value, name:f.name.value, variety:f.variety.value, art:artSel.value}); };
+  cat.addEventListener("change", () => { if (isNew) code.value = nextCode(cat.value); upd(); });
+  [f.name, f.variety].forEach(el => el.addEventListener("input", upd)); artSel.addEventListener("change", upd);
+
+  const save = h("button",{class:"btn",type:"submit"}, isNew ? "Add seed" : "Save");
+  const cancel = h("button",{class:"btn quiet",type:"button",onclick:()=> isNew ? closeDialog() : openSeed(seed.id || seed.code)},"Cancel");
+  let armed = false;
+  const del = !isNew ? h("button",{class:"btn danger",type:"button",onclick:async()=>{
+    if (!armed){ armed = true; del.textContent = "Click again to remove"; setTimeout(()=>{ armed=false; del.textContent="Remove"; }, 4000); return; }
+    del.disabled = true;
+    try { S.adminSeeds = await adminCall("adminDeleteSeed",{code:seed.code}); toast(`${seed.name} removed.`); closeDialog(); await load(true); }
+    catch(e){ if (e.message) toast(e.message); del.disabled = false; }
+  }},"Remove") : null;
+  const reserved = !isNew && seed.reserved ? h("span",{style:"color:var(--muted);font-size:.9rem"}, `${plural(seed.reserved,"packet")} reserved, waiting for pickup`) : null;
+
+  const form = h("form",{class:"ed",onsubmit:async e=>{
+    e.preventDefault(); busy(save,true,isNew?"Add seed":"Save");
+    const data = {code:code.value, category:cat.value, name:f.name.value, variety:f.variety.value, description:f.description.value,
+      sun:f.sun.value, sow:f.sow.value, days:f.days.value, tips:f.tips.value, pollinator:bee.checked, edible:edible.checked, drought:drought.checked, inBox:inBox.value, art:artSel.value,
+      perPacket:f.perPacket.value, zones:f.zones.value, local:f.local.value, link:f.link.value};
+    try {
+      S.adminSeeds = await adminCall("adminSaveSeed",{isNew, originalCode:seed.code, seed:data});
+      await load(true);
+      toast(isNew ? `${data.name} added.` : "Changes saved.");
+      openSeed(isNew ? data.code.trim().toUpperCase().replace(/\s+/g,"-") : seed.code);
+    } catch(err){ if (err.message) toast(err.message); busy(save,false,isNew?"Add seed":"Save"); }
+  }},
+    art,
+    h("div",{style:"display:flex;gap:8px;align-items:center;margin:-4px 0 12px"}, h("span",{style:"color:var(--muted);font-size:.9rem"},"Picture"), artSel),
+    h("div",{class:"dlg-head"},
+      h("div",{style:"flex:1;min-width:0"},
+        h("div",{style:"display:flex;gap:8px;margin-bottom:8px"}, cat, code),
+        f.name, h("div",{style:"height:6px"}), f.variety),
+      closeBtn()),
+    h("label",{class:"lbl"},"Description"), f.description,
+    h("dl",{class:"facts"},
+      [["Sun",f.sun],["When to sow",f.sow],["Days to harvest or bloom",f.days],["Seeds per packet",f.perPacket],["Best USDA zones",f.zones],["Growing tips",f.tips]]
+        .map(([k,el]) => [h("dt",{},k), h("dd",{},el)])),
+    h("div",{class:"local"}, h("h3",{},"Growing in the Raleigh area (Zone 8a)"), f.local),
+    h("div",{class:"icon-checks"},
+      h("label",{class:"check"}, bee, "🐝 Pollinator friendly"),
+      h("label",{class:"check"}, edible, "🥗 Edible"),
+      h("label",{class:"check"}, drought, "🌵 Drought tolerant")),
+    h("label",{class:"lbl"},"More info link"), f.link,
+    h("div",{style:"display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px"},
+      h("label",{style:"font-weight:700"},"Packets in box"), inBox, reserved),
+    h("div",{class:"form-actions",style:"margin-top:18px"}, del, h("div",{class:"right"}, cancel, save)));
+  $("#dlgBody").replaceChildren(h("div",{}, isNew ? h("p",{style:"margin:0 0 8px;font-weight:700;color:var(--muted)"},"New seed") : null, form));
+  upd(); showDialog(); f.name.focus();
+}
+
+/* Printable sign */
+function openSign(){
+  S.dlg = {type:"sign"};
+  const qr = h("div",{id:"qr",role:"img","aria-label":"QR code for this page"});
+  $("#dlgBody").replaceChildren(h("div",{class:"sign"},
+    h("div",{class:"dlg-head noprint"}, h("span",{}), closeBtn()),
+    h("h2",{class:"sign-title"}, S.data.name),
+    h("p",{class:"sign-sub"},"Scan to browse, reserve, or request seeds"),
+    qr,
+    S.data.pickupNote ? h("p",{class:"sign-note"}, S.data.pickupNote) : null,
+    S.data.needsCode ? h("p",{class:"sign-note"}, "Access code: ", h("strong",{},"________")) : null,
+    h("div",{class:"form-actions noprint"}, h("div",{class:"right"}, h("button",{class:"btn",type:"button",onclick:()=>window.print()},"Print")))));
+  showDialog();
+  try { new QRCode(qr,{text:S.data.appUrl,width:240,height:240,colorDark:"#1E2620",colorLight:"#FFFFFF",correctLevel:QRCode.CorrectLevel.M}); } catch(e){ qr.textContent = S.data.appUrl; }
+}
+$("#signLink").addEventListener("click", e => { e.preventDefault(); if (S.data) openSign(); });
+
+S.mine = []; S.basket = LS.get("basket", []).filter(i => i && i.seedId && i.qty > 0);
+S.admin = SS.get("admin");
+if (S.admin) loadAdmin();
+
+load().then(() => { refreshMine(); tickHolds(); if (S.basket.length) syncHolds(); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && S.data){ load(true); refreshMine(); if (S.admin) loadAdminOrders(); } });
+})();
+
+</script>
+</body>
+</html>
