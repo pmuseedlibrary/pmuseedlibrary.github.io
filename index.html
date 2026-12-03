@@ -540,10 +540,20 @@ const ART = {
       s += ell(x-2.5,y,3,2.2,c,.8,-20) + ell(x+2.5,y,3,2.2,c,.8,20) + ell(x,y+3,3.6,2.2,c,.8) + dot(x,y+1,.9,P.cream,.9); }
     return s; }},
   "phlox": {label:"Phlox", draw:()=> {
-    let s = ""; for (let i=0;i<5;i++){ const x = 80 + i*10; s += line(`M${x} 150 Q${x+(i-2)*4} 110 ${100+(i-2)*14} 70`, P.leaf, 1.4, .55) + leaf(x+(i-2)*3,120-i*3,16,4,i<2?210:-30,P.sap); }
-    const C = [P.pink,P.rose,P.magenta,P.lav,P.pink];
-    for (let i=0;i<28;i++){ const x = 100 + (R()-.5)*96, y = 58 + (R()-.5)*44 + Math.pow((x-100)/48,2)*18;
-      s += petals(x,y,5,8,3.4,C[i%C.length],.62,R()*72) + dot(x,y,1.5,P.magenta,.85); }
+    // upright stems, each topped by its own dome-shaped flower cluster
+    let s = "";
+    const stems = [[92,64,58,P.pink],[100,90,40,P.magenta],[106,118,48,P.lav],[112,142,66,P.rose]];
+    stems.forEach(([bx,tx,ty,c]) => {
+      s += line(`M${bx} 150 Q${(bx+tx)/2 + (tx-bx)*.15} ${(150+ty)/2+10} ${tx} ${ty+12}`, P.leaf, 1.6, .6);
+      for (let k=1;k<=3;k++){ const t = k/4.2, x = bx+(tx-bx)*t, y = 150-(150-ty-12)*t;
+        s += leaf(x,y,15-k*2,3.6,-150+k*4,k%2?P.sap:P.leaf,.6) + leaf(x,y,15-k*2,3.6,-30-k*4,k%2?P.leaf:P.sap,.6); }
+    });
+    stems.forEach(([bx,tx,ty,c]) => {
+      s += ell(tx,ty+2,17,12,c,.25);                                 // soft wash behind the cluster
+      for (let i=0;i<11;i++){ const a = Math.PI*(1.05 + R()*.9), r = Math.sqrt(R());
+        const x = tx + Math.cos(a)*r*15, y = ty + 6 + Math.sin(a)*r*14 - (1-r)*4;
+        s += petals(x,y,5,7,3,i%3?c:P.pink,.66,R()*72) + dot(x,y,1.3,P.magenta,.85); }
+    });
     return s; }},
   "bluebonnet": {label:"Bluebonnet", draw:()=> {
     let s = "";
@@ -631,9 +641,28 @@ function cleanSvg(src){
   } catch(e){ out = ""; }
   return (_clean[src] = out);
 }
+/* Paintings from the Sheet arrive as a list first; each drawing is fetched once and kept in this browser. */
 function setPictures(list){
   PICS = {}; PIC_ORDER = [];
-  (list||[]).forEach(p => { const svg = cleanSvg(p.svg); if (svg && !PICS[p.key]){ PICS[p.key] = {...p, svg}; PIC_ORDER.push(p.key); } });
+  (list||[]).forEach(p => {
+    if (PICS[p.key]) return;
+    const kept = LS.get("pic." + p.key, null);
+    PICS[p.key] = {...p, svg: kept && kept.v === p.v ? kept.svg : ""};
+    PIC_ORDER.push(p.key);
+  });
+}
+let picLoading = false;
+async function loadPictures(){
+  if (picLoading) return;
+  const need = new Set();
+  (S.data.seeds||[]).forEach(s => { const k = artKey(s); if (PICS[k] && !PICS[k].svg) need.add(k); });
+  if (!need.size) return;
+  picLoading = true;
+  try {
+    const got = await call("getPictures", {keys:[...need]});
+    got.forEach(p => { const svg = cleanSvg(p.svg); if (svg && PICS[p.key]){ PICS[p.key].svg = svg; LS.set("pic." + p.key, {v:p.v, svg}); } });
+    render();
+  } catch(e){} finally { picLoading = false; }
 }
 function termHit(text, term){
   term = norm(term); if (!term) return false;
@@ -685,7 +714,9 @@ function artSVG(s){
   const key = artKey(s), seed = s.id || s.code || s.name || "x";
   F = "wc" + (hashStr(seed) % 3); R = rng(seed);
   const bg = {VEGE:P.sap, HERB:P.lav, FLOW:P.butter}[s.category] || P.sap;
-  const body = PICS[key] ? PICS[key].svg.replace(/url\(#wc0\)/g, `url(#${F})`) : (ART[key] || ART.cosmos).draw();
+  const pic = PICS[key];
+  const fallback = ART[key] ? key : ({VEGE:"greens", HERB:"herb-sprig", FLOW:"cosmos"}[s.category] || "cosmos");   // shown until a Sheet painting arrives
+  const body = pic && pic.svg ? pic.svg.replace(/url\(#wc0\)/g, `url(#${F})`) : ART[fallback].draw();
   return `<svg viewBox="0 0 200 150" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">${ell(100,80,92,58,bg,.14,-6)}${body}</svg>`;
 }
 function artEl(s, cls){ const d = h("div",{class:"art" + (cls ? " "+cls : ""), "aria-hidden":"true"}); d.innerHTML = artSVG(s); return d; }
@@ -696,6 +727,7 @@ async function load(quiet){
   try {
     S.data = await call("getData", {holdId: holdId()});
     setPictures(S.data.pictures);
+    loadPictures();
     render();
   } catch(e){
     if (!quiet || !S.data) $("#view").replaceChildren(h("div",{class:"empty",style:"margin-top:28px"}, h("p",{}, e.message)));
